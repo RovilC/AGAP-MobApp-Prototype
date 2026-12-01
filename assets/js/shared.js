@@ -41,7 +41,7 @@
     notify({ icon: 'circle-check', tone: 'good', title: 'Tapos na ang batch', desc: 'Naabot ang ' + H.kg(rec.target) + ' kg. Palamigin, saka alisin ang isda.', go: 'SB07', cta: 'View' });
     go('SB07');
   };
-  SB.afterStop = (rec) => { const s = S(); s.waiting = { kind: 'stopped', rec: rec }; s.lock = null; window.save(); go('SB55'); };
+  SB.afterStop = (rec) => { const s = S(); s.waiting = { kind: 'stopped', rec: rec }; s.lock = null; window.save(); go('SB08'); setTimeout(() => toast('Naihinto ang batch.', 'pause', 3000), 100); };
 
   /* ---------- shared UI bits ---------- */
   const note = (icon, html) => '<div class="card soft mt8 listrow" style="padding:10px 12px"><span class="blue">' + ic(icon, 22) + '</span><span class="grow small">' + html + '</span></div>';
@@ -74,17 +74,30 @@
   SC.SB04 = Object.assign({ name: 'SB04_Home – may batch (alt)', body: runHome }, homeBase);
   SC.SB13 = Object.assign({ name: 'SB13_Nav – naka-lock ang Bagong Batch', body: runHome }, homeBase);
   ACT.sbMonitor = () => { if (isOn()) return go(H.monitorId()); go('SB54'); };
+  /* ---------- Fish removal: checklist shown right on the result screen / Home card ---------- */
+  function remItems() { const r = (S().waiting && S().waiting.rec) || {}; return r.mode === 'Biomass' ? ['Naalis lahat ng isda sa tray', 'Nakuha na ang abo'] : ['Naalis lahat ng isda sa tray']; }
+  function remChecks() {
+    const s = S(), id = s.waiting && s.waiting.rec && s.waiting.rec.id;
+    if (!s.remChecks || s.remFor !== id) { s.remChecks = [false, false]; s.remFor = id; }
+    return s.remChecks;
+  }
+  const remAll = () => { const c = remChecks(); return remItems().every((x, i) => c[i]); };
+  function remList() { const c = remChecks(); return '<div class="card mt12">' + remItems().map((t, i) => U.check(c[i], t, 'remTick', i)).join('') + '</div>'; }
+  const remBtn = () => U.btn('FISH REMOVED', 'fishRemoved', 'primary', remAll() ? '' : 'disabled');
+  ACT.remTick = (i) => { const c = remChecks(); c[+i] = !c[+i]; window.save(); rerender(); };
+  ACT.fishRemoved = () => { if (!remAll()) return; const s = S(); s.waiting = null; s.cooling = false; s.remChecks = null; window.save(); go('SB53'); };
+  ACT.toRemoval = () => { window.closeOverlay(); const w = S().waiting; go(w && w.kind === 'done' ? 'SB07' : 'SB08'); };
+
   function waitCard(kind) {
     const r = (S().waiting && S().waiting.rec) || S().history[0];
     const done = kind === 'done';
     return U.dashCard() + '<div class="card mt8" style="padding:16px">' + (done ? '<span class="tag-ok">' + ic('circle-check', 16) + 'Tapos</span>' : '<span class="tag-danger">' + ic('pause', 16) + 'Inihinto</span>') +
       '<div class="h2 mt12">' + U.fishName(r.fish) + '</div><p class="p dangerc mt4" style="font-weight:600">Nasa makina pa ang isda.</p>' +
       '<p class="p mt8">' + H.kg(r.initial) + ' → <b>' + H.kg(r.final) + ' kg</b> · ' + H.dur(r.hours) + '</p><p class="small muted mt4">' + (done ? 'Naabot ang target.' : 'Hindi naabot ang ' + H.kg(r.target) + ' kg.') + '</p>' +
-      '<div class="mt12">' + plain('Palamigin bago alisin.') + '</div><div class="mt12">' + U.btn('FISH REMOVED', 'toRemoval') + '</div></div>' + U.tempCard() + U.homeCards(true);
+      '<div class="mt12">' + plain('Palamigin bago alisin.') + '</div>' + remList() + '<div class="mt12">' + remBtn() + '</div></div>' + U.tempCard() + U.homeCards(true);
   }
   SC.SB23 = Object.assign({ name: 'SB23_Home – naghihintay (tapos)', body: () => waitCard('done') }, homeBase);
   SC.SB24 = Object.assign({ name: 'SB24_Home – naghihintay (inihinto)', body: () => waitCard('stopped') }, homeBase);
-  ACT.toRemoval = () => { window.closeOverlay(); const r = (S().waiting && S().waiting.rec) || {}; S().remChecks = [false, false]; window.save(); go(r.mode === 'Biomass' ? 'SB39' : 'SB38'); };
 
   /* ---------- Blocked dialogs ---------- */
   SC.SB25 = { name: 'SB25_Hindi puwede – may batch', dialog: true, sheet: () => { const bb = b() || { fish: 'Galunggong', starter: other() }; return '<div class="stack">' + U.hero('lock', { size: 's', deco: false, tone: 'warn' }) + '<div class="h2 center">May batch na tumatakbo</div><p class="p center muted">Hintaying matapos.</p><div class="card flat listrow"><span class="blue">' + ic('fish', 24) + '</span><span class="grow"><b>' + U.fishName(bb.fish) + '</b><div class="small muted">Sinimulan ni ' + bb.starter + '</div></span></div>' + U.btn('MONITOR', 'blockedMonitor') + U.btn('Close', 'close', 'secondary') + '</div>'; } };
@@ -145,28 +158,11 @@
       '<div class="h1 mt12">' + (done ? 'Tapos na ang batch' : 'Naihinto ang batch') + '</div><p class="p dangerc mt4" style="font-weight:600">Nasa makina pa ang isda.</p>' +
       '<div class="card mt12" style="padding:16px"><div class="row" style="justify-content:space-between"><div><div class="muted small">Simula</div><div class="h1">' + H.kg(r.initial) + ' kg</div></div>' + ic('arrow-right', 18) + '<div><div class="muted small">Huli</div><div class="h1" style="color:var(--blue)">' + H.kg(r.final) + ' kg</div></div></div>' +
       '<div class="kv mt8"><span class="muted">Oras</span><b>' + H.dur(r.hours) + '</b></div><div class="kv"><span class="muted">Average na temp</span><b>' + r.temp + '°C</b></div><div class="kv"><span class="muted">Init</span><b>' + U.modeLabel(r.mode) + '</b></div></div>' +
-      '<div class="mt12">' + plain('Palamigin muna. Pindutin ang "Fish removed" kapag wala nang laman ang tray.') + '</div>';
+      '<div class="mt12">' + plain('Palamigin muna bago alisin ang isda.') + '</div>' + remList();
   }
-  SC.SB07 = { name: 'SB07_Tapos – alisin ang isda', bar: { title: 'Tapos na ang batch', back: () => go(SB.homeId()) }, back: () => go(SB.homeId()), live: true, body: () => resultView('done'), actions: () => U.btn('FISH REMOVED', 'toRemoval') + U.btn('Summary', 'sbSummary', 'secondary') };
-  SC.SB08 = { name: 'SB08_Inihinto – alisin ang isda', bar: { title: 'Naihinto ang batch', back: () => go(SB.homeId()) }, back: () => go(SB.homeId()), live: true, body: () => resultView('stopped'), actions: () => U.btn('FISH REMOVED', 'toRemoval') + U.btn('Summary', 'sbSummary', 'secondary') };
+  SC.SB07 = { name: 'SB07_Tapos – alisin ang isda', bar: { title: 'Tapos na ang batch', back: () => go(SB.homeId()) }, back: () => go(SB.homeId()), live: true, body: () => resultView('done'), actions: () => remBtn() + U.btn('Summary', 'sbSummary', 'secondary') };
+  SC.SB08 = { name: 'SB08_Inihinto – alisin ang isda', bar: { title: 'Naihinto ang batch', back: () => go(SB.homeId()) }, back: () => go(SB.homeId()), live: true, body: () => resultView('stopped'), actions: () => remBtn() + U.btn('Summary', 'sbSummary', 'secondary') };
   ACT.sbSummary = () => { const r = (S().waiting && S().waiting.rec) || S().history[0]; S().viewRec = r.id; window.save(); go(r.status === 'done' ? '26' : 'SB52'); };
-  SC.SB09 = { name: 'SB09_Kumpirmahing naalis ang isda', base: () => (/SB3[89]|SB40|SB55/.test(window.curScreen() || '') ? null : 'SB07'), sheet: () => '<div class="stack"><div class="h1">Naalis na lahat ng isda?</div><p class="p muted">Dapat malamig at walang laman ang makina.</p>' + U.btn('YES, REMOVED', 'confirmRemoved') + U.btn('No', 'close', 'secondary') + '</div>' };
-  ACT.confirmRemoved = () => { window.closeOverlay(); const s = S(); s.waiting = null; s.cooling = false; window.save(); go('SB53'); };
-  function removalView(bio) {
-    const s = S(); const c = s.remChecks || (s.remChecks = [false, false]);
-    const items = bio ? ['Naalis lahat ng isda sa tray', 'Nakuha na ang abo'] : ['Naalis lahat ng isda sa tray'];
-    return '<div class="h1">Alisin ang isda</div><p class="p muted mt8">Kailangan bago ang bagong batch.</p>' +
-      '<div class="card mt12">' + items.map((t, i) => U.check(c[i], t, 'remTick', i)).join('') + '</div>' +
-      '<div class="mt12">' + plain(bio ? 'Palamigin bago hawakan o linisin ang abo.' : 'Palamigin bago hawakan.') + '</div>';
-  }
-  function removalActions(bio) { const c = S().remChecks || []; const ok = bio ? c[0] && c[1] : c[0]; return U.btn('FISH REMOVED', 'askRemoved', 'primary', ok ? '' : 'disabled') + U.btn('Later', 'goHome', 'secondary'); }
-  const remBase = { back: () => go(SB.homeId()) };
-  SC.SB38 = Object.assign({ name: 'SB38_Alisin ang isda – kuryente', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, body: () => removalView(false), actions: () => removalActions(false) }, remBase);
-  SC.SB39 = Object.assign({ name: 'SB39_Alisin ang isda – biomass', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, body: () => removalView(true), actions: () => removalActions(true) }, remBase);
-  SC.SB40 = Object.assign({ name: 'SB40_Alisin ang isda – biomass (naka-check)', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, enter: () => { S().remChecks = [true, true]; window.save(); rerender(); }, body: () => removalView(true), actions: () => removalActions(true) }, remBase);
-  SC.SB55 = Object.assign({ name: 'SB55_Naihinto ang batch (toast)', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, enter: () => { S().remChecks = [false, false]; window.save(); }, body: () => removalView(false), actions: () => removalActions(false), mounted: (fresh) => fresh && setTimeout(() => toast('Naihinto ang batch.', 'pause', 3000), 100) }, remBase);
-  ACT.remTick = (i) => { const c = S().remChecks; c[+i] = !c[+i]; window.save(); if (window.curScreen() === 'SB39' && c[0] && c[1]) return go('SB40', { replace: true }); rerender(); };
-  ACT.askRemoved = () => openOverlay('SB09');
 
   /* ---------- Outage answered by the other phone ---------- */
   function powerOther(bio) {

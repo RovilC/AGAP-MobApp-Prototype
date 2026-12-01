@@ -464,6 +464,21 @@
     const sc = document.querySelector('#fac .scroll');
     const shared = S.scenario === 'shared';
     const allScreens = Object.keys(SCREENS).filter((k) => SCREENS[k].name).sort((a, b) => SCREENS[a].name.localeCompare(SCREENS[b].name, 'en', { numeric: true }));
+    const speedSel = '<h4>Drying clock speed</h4><select id="facSpeed">' +
+      [['demo30', 'Test (~30 s per batch)'], ['figma', 'Figma demo (~50 s)'], ['fast', 'Fast (~3 min)'], ['med', 'Medium (~8 min)'], ['slow', 'Slow (~20 min)'], ['real', 'Real time (8 h)']].map((o) => '<option value="' + o[0] + '"' + (S.speed === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+    if (shared && window.PAIR && PAIR.role) {
+      // Two linked phones: only the events that matter for the demo; each one appears on both phones.
+      sc.innerHTML = '<div class="stat" id="facStat"></div>' +
+        '<h4>Linked phones (' + (PAIR.role === 'host' ? 'Host' : 'Join') + ' · code ' + PAIR.code + ')</h4><div class="small" style="opacity:.8;margin:-4px 0 8px">Events below appear on both phones.</div>' +
+        '<h4>Power and battery</h4><div class="grid">' + fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
+        fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') + '</div>' +
+        '<h4>Machine alarms</h4><div class="grid">' + fb('Too hot', 'S05') + fb('Door open', 'S06') + fb('Machine problem', 'S07') + fb('Emergency stop', 'emer') + '</div>' +
+        speedSel + '<div class="grid mt8">' + fb('Finish batch', 'finish') + '</div>' +
+        '<h4>Demo</h4><div class="grid">' + fb('Unlink phones', 'unlink', PAIR.partner ? 'with ' + PAIR.partnerName() : 'no partner yet', 'hot') + fb('Change scenario', 'mode', 'back to start') + fb('Reset demo', 'reset', 'clears saved data', 'hot') + '</div>';
+      facStat();
+      document.getElementById('facSpeed').onchange = (e) => { S.speed = e.target.value; save(); facStat(); };
+      return;
+    }
     sc.innerHTML =
       '<div class="stat" id="facStat"></div>' +
       '<h4>Temperature source</h4><div class="grid">' + fb('Live machine (Raspberry Pi)', 'srcLive', 'real chamber sensor', MC.live() ? 'on' : '') + fb('Simulated (testing)', 'srcSim', 'no machine needed', MC.live() ? '' : 'on') + '</div>' +

@@ -606,7 +606,7 @@
     if (!U.canStop()) return U.denyStop();
     window.closeOverlay(); S().decision = 'stop';
     const rec = H.stopBatch(H.me(), 'Nawalan ng kuryente'); if (!rec) return go(H.homeId());
-    if (S().scenario === 'shared') { S().waiting = { kind: 'stopped', rec: rec }; save(); go('SB46'); }
+    if (S().scenario === 'shared') { S().waiting = { kind: 'stopped', rec: rec }; save(); go('SB08'); }
     else { S().viewRec = rec.id; save(); go('25'); }
     setTimeout(() => toast('Naihinto ang batch · naka-save sa Rekord', 'pause', 3200), 120);
   };
