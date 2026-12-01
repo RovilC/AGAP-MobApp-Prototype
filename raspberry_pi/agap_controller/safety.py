@@ -20,6 +20,7 @@ class Inputs:
     grid: bool = True
     fans_ok: bool = True             # tach pulses seen on all circulation fans
     chain_ok: bool = True            # E-stop + 80 °C switch closed
+    estop_ok: bool = True            # E-stop released (aux contact)
     dt: float = 1.0
 
 
@@ -139,7 +140,8 @@ def step(s: State, i: Inputs) -> Outputs:
 
     o.alarms = {
         "warn": warn, "limit": s.latched, "sensor": not s.sensor_ok,
-        "fan": s.enabled and not i.fans_ok, "hw_trip": not i.chain_ok,
+        "fan": s.enabled and not i.fans_ok,
+        "estop": not i.estop_ok, "hw_trip": (not i.chain_ok) and i.estop_ok,   # chain open but E-stop released → 80 °C switch
     }
     o.buzzer = s.latched or not i.chain_ok or (s.enabled and not s.sensor_ok)
     return o

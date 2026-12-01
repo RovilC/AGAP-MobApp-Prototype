@@ -54,10 +54,12 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
   </div>
 
   <div id="controls" class="hide">
-    <div class="card"><h3>Temperature source</h3><div class="grid">
+    <div id="linkBox" class="card hide"><h3>Linked phones</h3><div id="linkInfo" class="muted"></div></div>
+    <div id="srcBox" class="card"><h3>Temperature source</h3><div class="grid">
       <button class="good" data-k="srcLive">Live machine<small>real K-type reading from the Raspberry Pi</small></button>
       <button data-k="srcSim">Simulated<small>test only, no machine needed</small></button>
-      <button class="hot" data-k="simOver">Simulate overheat<small>simulated only · tests the 75°C cutoff</small></button>
+      <button class="hot" data-k="simOver">Overheating<small>70°C warning, then 75°C</small></button>
+      <button class="good" data-k="overFix">Overheat handled<small>same as DONE on the phone</small></button>
       <button class="hot" data-k="simHw">Hardware 80°C trip<small>simulated · thermal switch (tap again to reset)</small></button>
     </div></div>
 
@@ -67,12 +69,12 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
       <button data-k="lowbat">Low battery<small>15%</small></button>
       <button data-k="drop">Heat dropped<small>biomass / solar</small></button>
       <button data-k="insuff">Not enough power<small>before start</small></button>
-      <button data-k="S06">Door open</button>
     </div></div>
 
     <div class="card"><h3>Machine and connection</h3><div class="grid">
-      <button data-k="S07">Machine problem</button>
-      <button data-k="emer">Emergency stop</button>
+      <button data-k="S06">Door open<small>drying pauses</small></button>
+      <button data-k="S07">Machine problem<small>drying pauses</small></button>
+      <button data-k="emer">Emergency stop<small>ends the batch</small></button>
       <button data-k="lost">Connection lost</button>
       <button data-k="S18">Session expired</button>
       <button data-k="S14">No new alerts</button>
@@ -89,19 +91,6 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
       </select>
       <div class="grid" style="margin-top:8px"><button data-k="skip1">+1 hour</button><button data-k="finish">Finish batch</button></div>
     </div>
-
-    <div id="sharedBox" class="card hide"><h3>Simulated other phone (Ate Lita)</h3><div class="grid">
-      <button data-k="oLock">Ate Lita is setting up</button>
-      <button data-k="oLockEnd">Her lock expired</button>
-      <button data-k="oStart">She started a batch</button>
-      <button data-k="oStop">She stopped the batch</button>
-      <button data-k="oRemoved">She removed the fish</button>
-      <button data-k="oBio">She answered: biomass</button>
-      <button data-k="oItigil">She answered: stop</button>
-      <button data-k="oRace">Race to set up</button>
-      <button data-k="myTimeout">Your 5 min ran out</button>
-      <button data-k="syncFail">Machine check fails</button>
-    </div></div>
 
     <div class="card"><h3>Go to screen</h3>
       <select id="jump"><option value="">— loading list… —</option></select>
@@ -137,7 +126,10 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
       'Power: <b>' + (last.power === 'grid' ? 'on' : 'OUT') + '</b> · Battery <b>' + last.battery + '%</b>' +
       (last.scenario === 'shared' ? '<br>Setup lock: <b>' + (last.lock || 'free') + '</b>' + (last.waiting ? ' · waiting for fish removal' : '') : '') +
       (online ? '' : '<br><span style="color:#f6b26b">No updates from the phone. Is the app open and online?</span>');
-    $('sharedBox').classList.toggle('hide', last.scenario !== 'shared');
+    const pr = last.paired;
+    $('linkBox').classList.toggle('hide', !pr);
+    if (pr) $('linkInfo').innerHTML = 'This controller is connected to the <b>' + (pr.role === 'host' ? 'host' : 'joining') + ' phone</b>' + (pr.partner ? ' (linked with <b>' + pr.partner + '</b>)' : ' (other phone not connected)') + '.<br>Machine events (power, alarms, overheating) appear on both phones. Go to screen, Back and Reset only affect this phone; Reset also unlinks the other phone.';
+    $('srcBox').classList.toggle('hide', last.scenario === 'shared');
     if (document.activeElement !== $('speed')) $('speed').value = last.speed || 'demo30';
   }
   setInterval(render, 1000);

@@ -36,6 +36,7 @@ at 75 °C the bypass damper dumps the heat-exchanger air outside and the buzzer 
 | Contactor relay | GPIO23 |
 | Grid present (AC opto) | GPIO24 input |
 | Safety chain OK (opto on contactor coil) | GPIO26 input |
+| E-stop released (aux NC contact) | GPIO19 input – tells an E-stop apart from the 80 °C switch |
 | Buzzer | GPIO4 |
 | Touch Display 2 (7") | DSI + 5 V from the GPIO header |
 
@@ -87,3 +88,11 @@ Empty sample tray: read the raw value → `AGAP_HX_OFFSET`. Put a known 2.000 kg
 6. Run a 30 kg batch at 55 °C: log temperature and sample-tray weight; compare with the 8 h estimate.
 
 The code was unit-tested against a thermal model; it has **not yet run on real hardware**. Do the checklist before drying fish.
+
+## Bench test on a Pi with nothing wired
+
+GPIO19/26 read LOW when nothing is connected, which looks like "E-stop pressed / 80 °C tripped" and the
+buzzer stays on. For a bench test without the safety wiring, run with `AGAP_SAFETY_INPUTS=0`
+(the contactor is still interlocked in hardware), or use `python3 -m agap_controller --sim`.
+Stop the controller when you are not testing: the app's Single phone mode picks up its data on the
+public relay automatically.

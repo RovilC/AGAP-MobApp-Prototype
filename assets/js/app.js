@@ -55,8 +55,8 @@
       batch: null, cooling: false, lastDone: null,
       history: seedHistory(), notifs: seedNotifs(),
       settings: { font: 'm', sound: true, batWarn: 30 },
-      speed: 'demo30', failConnect: false, failStart: false, noHistory: false,
-      lock: null, waiting: null, otherName: 'Ate Lita', otherDecision: null
+      speed: 'demo30', failStart: false, noHistory: false,
+      lock: null, waiting: null, otherName: 'kasama'
     };
   }
 
@@ -85,6 +85,7 @@
   const MC = (window.MC = { t: null, lastAt: 0, prev: {}, offlineNotified: false, sim: { t: 55, latched: false, over: 0, hw: false } });
   // Live = real Raspberry Pi data arriving (within 10 s). Otherwise the app stays connected and uses the
   // clearly-labelled simulated reading, switching to live automatically when telemetry arrives.
+  MC.WARN = WARN_TEMP;
   MC.wantLive = () => S.source !== 'sim' && S.scenario !== 'shared';   // Shared Batch always uses the simulated chamber
   MC.live = () => MC.wantLive() && MC.lastAt > 0 && Date.now() - MC.lastAt < 10000;
   MC.online = () => true;
@@ -107,6 +108,7 @@
     MC.t = t; MC.lastAt = Date.now(); MC.offlineNotified = false;
     if (!wasLive && S.loggedIn) toast('Live na ang temperature mula sa ' + S.machineId, 'activity', 2600);
     MC.alerts(was.limit, !!t.limit, was.warn, t.temp >= WARN_TEMP, was.sensor, t.sensor, was.hw_trip, t.hw_trip);
+    if (t.estop && !was.estop && S.loggedIn && window.FACTRIGGERS) FACTRIGGERS.emer();   // E-stop pressed on the machine
     // Raspberry Pi also reports the battery (INA226) and grid presence (AC opto)
     if (typeof t.soc === 'number') S.battery = Math.max(0, Math.min(100, t.soc));
     if (typeof t.grid === 'boolean' && S.loggedIn && S.connected) {
@@ -164,7 +166,8 @@
   M.hum = (b) => { const s = M.lossShare(M.p(b || S.batch)) * 4; const i = Math.min(3, Math.floor(s)); return Math.round(HUM[i] + (HUM[i + 1] - HUM[i]) * (s - i)); };
   M.temp = () => { const r = MC.reading(); return r.ok ? r.v : null; }; // chamber temperature from the machine (null if unavailable)
   M.remaining = (b) => { b = b || S.batch; return Math.max(0, M.dur(b) - b.h); };
-  M.status = (b) => { b = b || S.batch; if (!b) return ''; if (M.p(b) >= 1) return 'Tuyo na'; if (b.heat !== 'on') return 'Nakahinto'; const r = MC.reading(); if (b.mode === 'Electric' && r.limit) return 'Max temp'; return 'Umiinit'; };
+  M.halted = () => (S.machine && S.machine.door !== 'closed') || !!S.fault;   // door open or machine fault: no drying
+  M.status = (b) => { b = b || S.batch; if (!b) return ''; if (M.p(b) >= 1) return 'Tuyo na'; if (S.fault) return 'May problema'; if (S.machine && S.machine.door !== 'closed') return 'Bukas ang pinto'; if (b.heat !== 'on') return 'Nakahinto'; const r = MC.reading(); if (b.mode === 'Electric' && r.limit) return 'Max temp'; return 'Umiinit'; };
   M.supply = () => (S.batch && S.batch.active && S.batch.mode === 'Biomass' ? 'Biomass' : S.batch && S.batch.active && S.batch.mode === 'Solar' ? 'Solar' : S.power === 'none' ? 'Battery' : 'Electric');
   M.alt = (b) => { b = b || S.batch; return !!b && (b.mode === 'Biomass' || b.mode === 'Solar'); };
 
@@ -280,7 +283,7 @@
     const light = !!def.light;
     const a = def.actions ? def.actions() : '';
     const html = (def.raw ? def.raw() : statusbar(light) + appbar(def) + '<div class="body ' + (def.nopad ? 'nopad' : '') + '">' + def.body() + '</div>' + (a ? '<div class="actions">' + a + '</div>' : '') + (def.nav ? bnav(def.nav) : '') + androidnav(light)) +
-      (def.hotspot ? '<button class="hotspot" data-act="' + def.hotspot + '" aria-label="Demo"></button>' : '');
+      '';
     if (fresh || !view) { scr.innerHTML = '<div class="view ' + (def.cls || '') + '">' + html + '</div>'; }
     else {
       // keep focus/typing safe: don't re-render while an input inside the view is focused
@@ -348,16 +351,16 @@
     const now = Date.now(); const dt = Math.min(2, (now - lastTick) / 1000); lastTick = now;
     const b = S.batch;
     let rate = BASE_DUR / (SPEEDS[S.speed] || 30); if (b && b.mode === 'Solar') rate *= .75;
-    if (!MC.live()) simTemp(dt, rate);
+    const follower = window.PAIR && window.PAIR.follower();
+    if (!MC.live() && !follower) simTemp(dt, rate);   // a linked guest phone shows the host's chamber
     // live data stopped: stay connected, fall back to the labelled simulated reading
     if (MC.wantLive() && MC.lastAt && !MC.live() && !MC.offlineNotified && S.loggedIn) {
       MC.offlineNotified = true; if (MC.t && typeof MC.t.temp === 'number') MC.sim.t = MC.t.temp;
       notify({ icon: 'wifi-off', tone: 'warning', title: 'Nawala ang live data', desc: 'SIMULATED muna ang temperature. Tuloy pa rin ang safety limit ng makina.', go: H.homeId(), cta: 'View' });
     }
-    const follower = window.PAIR && window.PAIR.follower();
     if (b && b.active && follower) { const r = MC.reading(); if (r.ok) { b.tSum = (b.tSum || 0) + r.raw * dt; b.tN = (b.tN || 0) + dt; } }
     if (b && b.active && !follower) {
-      const heating = b.heat === 'on' && (M.alt(b) || S.power === 'grid');
+      const heating = b.heat === 'on' && (M.alt(b) || S.power === 'grid') && !M.halted();
       if (heating) {
         b.h += dt * rate;
         if (b.drop) b.drop = Math.max(0, b.drop - dt * rate * (b.refuel ? 30 : 0));
@@ -371,7 +374,7 @@
           notify({ icon: 'battery-low', tone: 'warning', title: 'Mahina ang baterya', desc: Math.round(S.battery) + '% na lang. Tingnan ang kuryente.', go: 'ST_BATERYA', cta: 'View' });
         }
       }
-      if (M.alt(b) && heating && !b.autoDropDone && b.bioStart != null && b.h - b.bioStart > Math.max(.6, (M.dur(b) - b.bioStart) * .35)) { b.autoDropDone = true; ACT.facTempDrop(); }
+      if (M.alt(b) && heating && !b.autoDropDone && b.bioStart != null && b.h - b.bioStart > Math.max(.6, (M.dur(b) - b.bioStart) * .35)) { b.autoDropDone = true; ACT.facTempDrop(); if (window.PAIR) PAIR.relayFac('drop'); }
       const st = M.stage(b); b.notified = b.notified || {};
       if (st >= 1 && st < 4 && !b.notified[st]) {
         b.notified[st] = true;
@@ -412,19 +415,28 @@
     MC.send({ cmd: 'start', mode: S.batch.mode === 'Electric' ? 'electric' : 'biomass', setpoint: S.batch.temp });
     notify({ icon: 'fish', tone: 'info', title: 'Nagsimula ang pagpapatuyo', desc: (S.batch.fish === 'Iba pa' ? 'Isda' : S.batch.fish) + ' · sinimulan ni ' + S.batch.starter + '.', go: H.monitorId(), cta: 'Monitor' });
   };
+  // In Shared Batch only the starter decides; the other phone is told who will.
+  H.powerMsg = (kind) => {
+    const bb = S.batch, on = bb && bb.active, mine = !on || S.scenario !== 'shared' || !window.SB || SB.mine(bb);
+    if (kind === 'cut') return on && !mine
+      ? { icon: 'unplug', tone: 'critical', title: 'Nawalan ng kuryente', desc: 'Huminto ang pag-init. Baterya muna ang gamit. Si ' + bb.starter + ' ang magpapasya.', go: H.monitorId(), cta: 'Monitor' }
+      : { icon: 'unplug', tone: 'critical', title: 'Nawalan ng kuryente', desc: 'Huminto ang pag-init. Baterya muna ang gamit.' + (on ? ' Kailangan ang desisyon mo.' : ''), go: on ? '18' : H.homeId(), cta: on ? 'Next' : 'Open' };
+    return on && !mine
+      ? { icon: 'plug-zap', tone: 'good', title: 'Bumalik ang kuryente', desc: 'Si ' + bb.starter + ' ang magpapasya kung babalik sa kuryente.', go: H.monitorId(), cta: 'Monitor' }
+      : { icon: 'plug-zap', tone: 'good', title: 'Bumalik ang kuryente', desc: on ? 'Ibalik sa kuryente ang pag-init?' : 'May kuryente na ulit ang makina.', go: on ? '23' : H.homeId(), cta: on ? 'Answer' : 'Open' };
+  };
   H.powerCut = (direct) => {
     if (S.power === 'none') return;
     S.power = 'none';
     if (S.batch && S.batch.active && S.batch.mode === 'Electric') S.batch.heat = 'paused';
     save();
     if (direct) { go('18'); return; }
-    notify({ icon: 'unplug', tone: 'critical', title: 'Nawalan ng kuryente', desc: 'Huminto ang pag-init. Baterya muna ang gamit. Kailangan ang desisyon mo.', go: S.batch && S.batch.active ? '18' : H.homeId(), cta: 'Next' });
+    notify(H.powerMsg('cut'));
   };
   H.powerBack = () => {
     if (S.power === 'grid') return;
     S.power = 'grid'; save();
-    const needsAnswer = S.batch && S.batch.active;
-    notify({ icon: 'plug-zap', tone: 'good', title: 'Bumalik ang kuryente', desc: needsAnswer ? 'Ibalik sa kuryente ang pag-init?' : 'May kuryente na ulit ang makina.', go: needsAnswer ? '23' : H.homeId(), cta: needsAnswer ? 'Answer' : 'Open' });
+    notify(H.powerMsg('back'));
   };
 
   /* ---------------- events ---------------- */
@@ -483,7 +495,7 @@
         '<h4>Linked phones (' + (PAIR.role === 'host' ? 'Host' : 'Join') + ' · code ' + PAIR.code + ')</h4><div class="small" style="opacity:.8;margin:-4px 0 8px">Events below appear on both phones.</div>' +
         '<h4>Power and battery</h4><div class="grid">' + fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
         fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') + '</div>' +
-        '<h4>Machine alarms</h4><div class="grid">' + fb('Overheating', 'simOver', '70°C warning, then 75°C', 'hot') + fb('Door open', 'S06') + fb('Machine problem', 'S07') + fb('Emergency stop', 'emer') + '</div>' +
+        '<h4>Machine alarms</h4><div class="grid">' + fb('Overheating', 'simOver', '70°C warning, then 75°C', 'hot') + fb('Overheat handled', 'overFix', 'same as DONE') + fb('Door open', 'S06') + fb('Machine problem', 'S07') + fb('Emergency stop', 'emer') + '</div>' +
         speedSel + '<div class="grid mt8">' + fb('Finish batch', 'finish') + '</div>' +
         '<h4>Demo</h4><div class="grid">' + fb('Unlink phones', 'unlink', PAIR.partner ? 'with ' + PAIR.partnerName() : 'no partner yet', 'hot') + fb('Change scenario', 'mode', 'back to start') + fb('Reset demo', 'reset', 'clears saved data', 'hot') + '</div>';
       facStat();
@@ -499,26 +511,19 @@
       '<h4>Power and battery</h4><div class="grid">' +
       fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
       fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') +
-      fb('Not enough power', 'insuff', 'before starting') + fb('Overheating', 'simOver', '70°C warning, then 75°C') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
+      fb('Not enough power', 'insuff', 'before starting') + fb('Overheating', 'simOver', '70°C warning, then 75°C') + fb('Overheat handled', 'overFix', 'same as DONE') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
       '</div><h4>Machine and connection</h4><div class="grid">' +
-      fb('Too hot', 'S05', 'H') + fb('Door open', 'S06', 'D') + fb('Machine problem', 'S07', 'E') + fb('Emergency stop', 'emer') +
+      fb('Door open', 'S06', 'D') + fb('Machine problem', 'S07', 'E') + fb('Emergency stop', 'emer') +
       fb('Connection lost', 'lost', 'L') + fb('Session expired', 'S18', 'X') +
       fb('Start will fail', 'failStart', S.failStart ? 'ON' : 'off · F', S.failStart ? 'on' : '') +
       fb('No records', 'nohist', S.noHistory ? 'ON' : 'off', S.noHistory ? 'on' : '') + fb('No new alerts', 'S14', 'N') +
       '</div>' +
       (shared && window.PAIR && PAIR.role ? '<h4>Linked phones (' + (PAIR.role === 'host' ? 'Host' : 'Join') + ' · code ' + PAIR.code + ')</h4><div class="grid">' + fb('Unlink phones', 'unlink', PAIR.partner ? 'with ' + PAIR.partnerName() : 'no partner yet', 'hot') + '</div>' : '') +
-      (shared && !(window.PAIR && PAIR.role) ? '<h4>Simulated other phone (' + S.otherName + ')</h4><div class="grid">' +
-        fb(S.otherName + ' is setting up', 'oLock', 'takes the setup lock') + fb('Lock expired', 'oLockEnd', '5 min, no activity') +
-        fb(S.otherName + ' started a batch', 'oStart', 'race if you are setting up') + fb(S.otherName + ' stopped the batch', 'oStop') +
-        fb(S.otherName + ' removed the fish', 'oRemoved') + fb('Answered: biomass', 'oBio', 'during outage') +
-        fb('Answered: stop', 'oItigil', 'during outage') + fb('Setup race', 'oRace', 'on your next tap') +
-        fb('Your 5 min ran out', 'myTimeout', 'SB32') + fb('Machine check failed', 'syncFail', 'SB18') +
-        fb('Reconnect', 'reconnect', 'SB37') + fb('Records offline', 'histOff', 'SB47') + '</div>' : '') +
       '<h4>Go to screen</h4><select id="facJump"><option value="">— choose —</option>' + allScreens.map((k) => '<option value="' + k + '">' + H.esc(SCREENS[k].name) + '</option>').join('') + '</select>' +
       '<h4>Demo</h4><div class="grid">' + fb('Change scenario', 'mode', 'back to start') + fb('Reset demo', 'reset', 'clears saved data', 'hot') + '</div>' +
       '<h4>Keyboard shortcuts</h4><div class="kbd"><code>`</code> or <code>F2</code> open/close · <code>Esc</code> back<br>' +
-      '<code>H</code> too hot · <code>D</code> door open · <code>E</code> machine problem · <code>L</code> connection lost · <code>X</code> session expired · <code>A</code> batch running · <code>V</code> invalid values · <code>F</code> start fails · <code>R</code> records not found · <code>N</code> no alerts<br>' +
-      'On a phone: long-press the logo, or tap the clock 3 times.<br>Hidden hotspot: top-right of Home during a batch = instant outage.</div>';
+      '<code>H</code> overheating · <code>D</code> door open · <code>E</code> machine problem · <code>L</code> connection lost · <code>X</code> session expired (on Home and Monitor)<br>' +
+      'On a phone: long-press the logo, or tap the clock 3 times.</div>';
     facStat();
     document.getElementById('facSpeed').onchange = (e) => { S.speed = e.target.value; save(); facStat(); };
     document.getElementById('facJump').onchange = (e) => { if (e.target.value) { const k = e.target.value; e.target.value = ''; if (SCREENS[k].sheet) openOverlay(k); else go(k); } };
@@ -532,22 +537,27 @@
   const FAC = (window.FAC = {
     srcLive: () => { S.source = 'live'; save(); rerender(); },
     srcSim: () => { S.source = 'sim'; MC.sim.t = MC.reading().ok ? MC.sim.t : 30; save(); rerender(); },
-    simOver: () => { if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } MC.sim.over = 1; MC.sim.overT = 0; },
-    overFix: () => { MC.sim.over = 0; MC.sim.overT = 0; },
-    simHw: () => { if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } const was = MC.sim.hw; MC.sim.hw = !was; if (!was) MC.alerts(false, false, true, false, 'ok', 'ok', false, true); else toast('Thermal switch reset', 'circle-check'); rerender(); },
+    simOver: () => { if (window.PAIR && PAIR.follower()) return; if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } MC.sim.over = 1; MC.sim.overT = 0; },
+    overFix: () => { if (window.PAIR && PAIR.follower()) return; MC.sim.over = 0; MC.sim.overT = 0; },
+    simHw: () => { if (window.PAIR && PAIR.follower()) return; if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } const was = MC.sim.hw; MC.sim.hw = !was; if (!was) MC.alerts(false, false, true, false, 'ok', 'ok', false, true); else toast('Thermal switch reset', 'circle-check'); rerender(); },
     skip1: () => { if (S.batch && S.batch.active) { S.batch.h += 1; save(); rerender(); } else toast('No batch running', 'info'); },
     finish: () => { if (S.batch && S.batch.active) { S.batch.h = M.dur(S.batch); save(); } else toast('No batch running', 'info'); },
     cut: () => H.powerCut(false),
     back: () => H.powerBack(),
-    lowbat: () => { S.battery = 15; save(); notify({ icon: 'battery-low', tone: 'warning', title: 'Mahina ang baterya', desc: '15% na lang ang baterya ng makina. Tingnan ang kuryente.', go: 'ST_BATERYA', cta: 'View' }); },
+    lowbat: () => { const was = S.battery; S.battery = 15; save(); if (was <= 15 && window.PAIR && PAIR.follower()) return; notify({ icon: 'battery-low', tone: 'warning', title: 'Mahina ang baterya', desc: '15% na lang ang baterya ng makina. Tingnan ang kuryente.', go: 'ST_BATERYA', cta: 'View' }); },
     drop: () => ACT.facTempDrop(),
     insuff: () => go('ST_KULANG_KURYENTE'),
-    emer: () => { notify({ icon: 'octagon-alert', tone: 'critical', title: 'Huminto ang makina', desc: 'Emergency stop. Lumayo sa apoy at tingnan ang makina.', go: 'ST_EMERHENSIYA', cta: 'View' }); go('ST_EMERHENSIYA'); },
+    emer: () => {
+      // The machine stops: end the batch and keep it in Rekord. With linked phones the host does this once.
+      if (S.batch && S.batch.active && !(window.PAIR && PAIR.follower())) {
+        const rec = H.stopBatch('Makina', 'Emergency stop');
+        if (S.scenario === 'shared' && rec) { S.waiting = { kind: 'stopped', rec: rec }; S.lock = null; save(); }
+      }
+      notify({ icon: 'octagon-alert', tone: 'critical', title: 'Huminto ang makina', desc: 'Emergency stop. Lumayo sa apoy at tingnan ang makina.', go: 'ST_EMERHENSIYA', cta: 'View' }); go('ST_EMERHENSIYA'); },
     lost: () => { S.connected = false; save(); go(S.batch && S.batch.active ? 'S04' : 'ST_WALANG_KONEKSYON'); },
-    failConn: () => { S.failConnect = !S.failConnect; save(); },
     failStart: () => { S.failStart = !S.failStart; save(); },
     nohist: () => { S.noHistory = !S.noHistory; save(); rerender(); },
-    mode: () => { go('MODE'); facToggle(false); },
+    mode: () => { if (window.PAIR && PAIR.role) PAIR.leave(); go('MODE'); facToggle(false); },
     unlink: () => { if (window.PAIR) window.PAIR.leave(); toast('Phones unlinked', 'smartphone'); facBuild(); },
     reset: () => { const n = Date.now(); if (!FAC._armed || n - FAC._armed > 4000) { FAC._armed = n; setTimeout(() => { const b = document.querySelector('[data-fac="reset"]'); if (b) b.innerHTML = 'Tap AGAIN to reset<small>clears batch, records and login</small>'; }, 0); return; } FAC._armed = 0; window.__resetDemo(); }
   });
@@ -562,7 +572,10 @@
   window.facRefreshRemote = () => { facStat(); const el = document.getElementById('modeRemote'); if (el && window.REMOTE) el.innerHTML = remoteLine(); };
   function remoteLine() { return 'Remote code: <b style="letter-spacing:2px;font-size:1.0625rem">' + REMOTE.code + '</b> · ' + (REMOTE.online ? 'ready' : 'no internet'); }
   window.remoteLine = remoteLine;
-  window.__resetDemo = () => { try { localStorage.removeItem(LS_KEY); } catch (e) { } location.reload(); };
+  window.__resetDemo = () => {
+    try { localStorage.removeItem(LS_KEY); } catch (e) { }
+    if (window.PAIR && PAIR.role) { PAIR.leave(); setTimeout(() => location.reload(), 700); } else location.reload();
+  };
   window.__fresh = freshState; window.__statusbar = statusbar; window.__androidnav = androidnav;
   document.getElementById('facClose').onclick = () => facToggle(false);
   document.getElementById('facTab').onclick = () => facToggle(true);

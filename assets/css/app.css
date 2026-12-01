@@ -199,7 +199,7 @@ input{font:inherit}
 @keyframes up{from{transform:translateY(100%)}}
 @keyframes pop{from{opacity:0;transform:translateY(-46%)}}
 
-.toast{position:absolute;left:16px;right:16px;bottom:110px;background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;font-weight:600;z-index:60;display:flex;gap:10px;align-items:center;animation:up2 .25s;box-shadow:0 8px 24px rgba(10,42,102,.3)}
+.toast{pointer-events:none;position:absolute;left:16px;right:16px;bottom:110px;background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;font-weight:600;z-index:60;display:flex;gap:10px;align-items:center;animation:up2 .25s;box-shadow:0 8px 24px rgba(10,42,102,.3)}
 .toast.nonav{bottom:104px}
 @keyframes up2{from{opacity:0;transform:translateY(20px)}}
 
@@ -294,7 +294,6 @@ input{font:inherit}
 .gap4{gap:4px}.gap12{gap:12px}.gap16{gap:16px}
 .w100{width:100%}
 .hide{display:none!important}
-.hotspot{position:absolute;top:28px;right:0;width:40px;height:40px;z-index:5}
 .lock-badge{display:inline-flex;align-items:center;gap:6px;background:#fff1d6;color:#7a4a00;border-radius:12px;padding:6px 10px;font-weight:700;font-size:.8125rem}
 
 .input input::placeholder{letter-spacing:0;color:#8a99b5}

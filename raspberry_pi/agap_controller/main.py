@@ -51,7 +51,7 @@ class Controller:
         r = self.m.read(dt); self.last = r
         with self.lock:
             o = step(self.s, Inputs(t_chamber=r["t_chamber"], t_plenum=r["t_plenum"], t_sht=r["t_sht"], rh=r["rh"],
-                                    grid=r["grid"], fans_ok=r["fans_ok"], chain_ok=r["chain_ok"], dt=dt))
+                                    grid=r["grid"], fans_ok=r["fans_ok"], chain_ok=r["chain_ok"], estop_ok=r.get("estop_ok", True), dt=dt))
         self.out = o
         # coil 1: time-proportional inside a 10 s window; coils 2–3 on/off
         elapsed = now - self.window_start
@@ -72,7 +72,7 @@ class Controller:
             "id": C.MACHINE_ID, "temp": None if t is None else round(t, 1), "hum": None if r["rh"] is None else round(r["rh"], 1),
             "sensor": "ok" if s.sensor_ok else ("missing" if r["t_chamber"] is None and s.temp is None else "error"),
             "heater": bool(o.contactor and (o.coil1_duty > 0 or o.coil2)), "enabled": s.enabled, "mode": s.mode,
-            "limit": o.alarms["limit"], "warn": o.alarms["warn"], "hw_trip": o.alarms["hw_trip"], "fan_fault": o.alarms["fan"],
+            "limit": o.alarms["limit"], "warn": o.alarms["warn"], "hw_trip": o.alarms["hw_trip"], "estop": o.alarms["estop"], "safety_inputs": "wired" if C.SAFETY_INPUTS_WIRED else "bench", "fan_fault": o.alarms["fan"],
             "setpoint": s.setpoint, "warn_at": C.WARN_TEMP, "cutoff": C.CUTOFF_TEMP, "resume": C.RESUME_TEMP, "max": C.HARD_TEMP,
             "grid": r["grid"], "soc": None if r["soc"] is None else round(r["soc"]), "batt_v": round(r["batt_v"], 2) if r["batt_v"] else None,
             "weight": None if r["weight"] is None else round(r["weight"], 3), "plenum": r["t_plenum"],
@@ -89,6 +89,8 @@ def run(sim=False, host=C.MQTT_HOST, port=C.MQTT_PORT):
     else:
         from .hardware import RealMachine
         machine = RealMachine()
+        if not C.SAFETY_INPUTS_WIRED:
+            print("WARNING: AGAP_SAFETY_INPUTS=0 – E-stop / 80 °C inputs ignored (bench test only)", flush=True)
     cli = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=C.MACHINE_ID + "-ctl")
     ctl = Controller(machine, publish=lambda t, p: cli.publish(t, p, qos=0), sim=sim)
     cli.on_connect = lambda c, u, f, rc, p=None: c.subscribe(C.TOPIC_BASE + "/cmd")

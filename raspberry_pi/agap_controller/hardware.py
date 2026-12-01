@@ -139,7 +139,7 @@ class RealMachine:
         self.l = lgpio; self.h = lgpio.gpiochip_open(0)
         for p in C.PIN_SSR + (C.PIN_CONTACTOR, C.PIN_BUZZER):
             lgpio.gpio_claim_output(self.h, p, 0)
-        for p in (C.PIN_GRID, C.PIN_CHAIN_OK):
+        for p in (C.PIN_GRID, C.PIN_CHAIN_OK, C.PIN_ESTOP_OK):
             lgpio.gpio_claim_input(self.h, p)
         self.tach = {p: 0 for p in C.PIN_FAN_TACH}
         for p in C.PIN_FAN_TACH:
@@ -161,7 +161,8 @@ class RealMachine:
         counts = dict(self.tach); self.tach = {p: 0 for p in self.tach}
         fans_ok = self._fans_cmd < 0.2 or all(c > 5 for c in counts.values())   # ≥ 2 pulses/rev → spinning
         return dict(t_chamber=self.tc1.read(), t_plenum=self.tc2.read(), t_sht=t_sht, rh=rh,
-                    grid=bool(self.l.gpio_read(self.h, C.PIN_GRID)), chain_ok=bool(self.l.gpio_read(self.h, C.PIN_CHAIN_OK)),
+                    grid=bool(self.l.gpio_read(self.h, C.PIN_GRID)), chain_ok=(not C.SAFETY_INPUTS_WIRED) or bool(self.l.gpio_read(self.h, C.PIN_CHAIN_OK)),
+                    estop_ok=(not C.SAFETY_INPUTS_WIRED) or bool(self.l.gpio_read(self.h, C.PIN_ESTOP_OK)),
                     fans_ok=fans_ok, batt_v=v, batt_a=a, soc=soc, weight=self.hx.read_kg())
 
     def write_ssr(self, idx, on):
@@ -193,7 +194,7 @@ class SimMachine:
 
     def read(self, dt):
         return dict(t_chamber=None if self.sensor_fail else self.T + random.uniform(-0.2, 0.2), t_plenum=self.T + 8,
-                    t_sht=self.T + random.uniform(-0.3, 0.3), rh=55.0, grid=self.grid, chain_ok=self.chain_ok,
+                    t_sht=self.T + random.uniform(-0.3, 0.3), rh=55.0, grid=self.grid, chain_ok=self.chain_ok, estop_ok=True,
                     fans_ok=not self.fan_fail, batt_v=13.2, batt_a=-7.0, soc=self.soc, weight=self.weight)
 
     def write_ssr(self, idx, on):

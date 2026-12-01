@@ -186,7 +186,7 @@
   });
   mkLogin('L08', 'L08_Login – tagumpay', {
     mounted: (fresh) => { if (!fresh) return; const t = document.createElement('div'); t.className = 'toast nonav'; t.style.bottom = '170px'; t.innerHTML = ic('circle-check', 22) + '<span>Maligayang pagdating, ' + H.esc(H.me()) + '!</span>'; document.getElementById('screen').appendChild(t); },
-    after: [1000, () => { const s = S(); s.loggedIn = true; save(); if (s.scenario === 'shared' && !s.operator) return go('SB14'); go('03'); }]
+    after: [1000, () => { const s = S(); s.loggedIn = true; save(); go('03'); }]
   });
   ACT.noop = () => { };
   function keepLogin() { const u = document.getElementById('userIn'), p = document.getElementById('pinIn'); if (u) S().loginUser = u.value.trim(); if (p) S().pin = p.value.replace(/\D/g, '').slice(0, 6); save(); }
@@ -294,15 +294,6 @@
         '<div class="card mt24">' + step(relay, 'Internet') + step(relay && mach, 'Makina') + step(st.sens, 'Temperature sensor') + '</div>';
     }
   };
-  SC.CONN_FAIL = {
-    name: 'CONN_Hindi makakonekta', bar: { brand: true }, back: null,
-    body: () => {
-      const why = SC.CONN_FAIL._why === 'internet';
-      return U.hero(why ? 'wifi-off' : 'plug-zap', { tone: 'danger' }) + '<div class="h1 center mt16">Hindi makakonekta</div><p class="p muted center mt8">' + (why ? 'Walang internet ang cellphone.' : 'Walang sagot mula sa ' + S().machineId + '.') + '</p>' +
-        '<div class="card mt16 stack" style="gap:4px">' + [['power', 'Nakabukas ang makina'], ['wifi', 'May internet ang Wi-Fi ng makina'], ['smartphone', 'May internet ang cellphone']].map((x) => '<div class="listrow"><span class="blue">' + ic(x[0], 22) + '</span><span class="grow">' + x[1] + '</span></div>').join('') + '</div>';
-    },
-    actions: () => U.btn(ic('refresh', 20) + 'Retry', ':CONN') + U.btn('Back', ':03', 'secondary') + '<button class="link" data-act="openConnSet">Ayos ng koneksyon</button>'
-  };
   ACT.openConnSet = () => window.openOverlay('CONN_SET');
   ACT.reconnect = () => go('CONN');
   SC.CONN_SET = {
@@ -340,8 +331,8 @@
   };
   ACT.openLast = () => go('25');
   SC['06'] = {
-    name: '06_Home – may batch', bar: { brand: true }, nav: 'dash', live: true, back: null, hotspot: 'demoCut',
-    keys: { H: 'S05', D: 'S06', E: 'S07', X: 'S18' },
+    name: '06_Home – may batch', bar: { brand: true }, nav: 'dash', live: true, back: null,
+    keys: { H: () => window.FACTRIGGERS.simOver(), D: 'S06', E: 'S07', X: 'S18' },
     enter: () => { if (!S().connected) go('S04', { replace: true }); else if (!isOn()) go('05', { replace: true }); },
     body: () => {
       const bb = b(); if (!bb) return '';
@@ -357,7 +348,6 @@
     }
   };
   ACT.toMonitor = () => go(H.monitorId());
-  ACT.demoCut = () => { if (isOn() && S().power === 'grid') H.powerCut(true); };
   // Shared Batch: only the phone that started the batch can stop it or decide what happens in an outage.
   U.canStop = () => { const s = S(); return s.scenario !== 'shared' || !window.SB || !s.batch || window.SB.mine(s.batch); };
   U.notMine = () => '<div class="center muted small" style="padding:4px 0">Si ' + H.esc((b() && b().starter) || '') + ' lang ang puwedeng magpasya sa batch na ito.</div>';
@@ -472,7 +462,6 @@
   ACT.confirmStart = () => {
     const s = S();
     if (s.failStart) { s.failStart = false; save(); return go('S16'); }
-    if (s.scenario === 'shared' && s.raceBatchNext) { s.raceBatchNext = false; save(); return window.FACTRIGGERS.oStart(true); }
     if (isOn()) return go('S08');
     go('ST_KINUKUHA');
   };
@@ -527,7 +516,7 @@
   U.progressCard = progressCard;
   SC['15'] = {
     name: '15_Subaybayan_Kuryente', bar: { title: 'Subaybayan', back: () => go(H.homeId()) }, nav: 'dash', live: true, back: () => go(H.homeId()),
-    keys: { L: () => { S().connected = false; save(); go('S04'); }, H: 'S05', D: 'S06', E: 'S07', X: 'S18' },
+    keys: { L: () => { S().connected = false; save(); go('S04'); }, H: () => window.FACTRIGGERS.simOver(), D: 'S06', E: 'S07', X: 'S18' },
     enter: () => { if (!isOn()) go(H.homeId(), { replace: true }); },
     body: () => {
       const bb = b(); if (!bb) return '';
@@ -743,7 +732,6 @@
   function safetyScreen(id, name, icon, tone, title, items, actions, onEnter) {
     SC[id] = { name: name, bar: { brand: true }, back: () => go(H.homeId()), enter: onEnter || null, body: () => U.hero(icon, { white: true, tone: tone, deco: false }) + '<div class="h2 center mt16">' + title + '</div><div class="stack mt24">' + items.map((x) => '<div class="card listrow"><span class="blue">' + ic(x[0], 24) + '</span><span class="grow">' + x[1] + '</span></div>').join('') + '</div>', actions: actions };
   }
-  safetyScreen('S05', 'S05_Sobrang init', 'thermometer', 'danger', 'Sobrang init', [['hand', 'Huwag hawakan'], ['thermometer', 'Palamigin muna']], () => U.btn('I UNDERSTAND', ':17') + U.btn('Call', ':27', 'secondary'), () => notify({ icon: 'thermometer', tone: 'critical', title: 'Sobrang init', desc: 'Huwag hawakan ang makina. Palamigin muna.', go: 'S05' }));
   // Overheat with Biomass / Solar: the machine cannot turn the heat off, so the user has to act.
   SC.OVH = { name: 'Sobrang init – biomass / araw', bar: { brand: true }, live: true, back: () => go(H.monitorId()),
     body: () => { const r = MC.reading(), hm = MC.heatMsg(), hot = r.ok && r.limit;
@@ -752,9 +740,10 @@
         '<div class="stack mt16">' + (hm.steps || [['hand', 'Huwag hawakan ang makina']]).map((x) => '<div class="card listrow"><span class="blue">' + ic(x[0], 24) + '</span><span class="grow">' + x[1] + '</span></div>').join('') + '</div>'; },
     actions: () => U.btn('DONE', 'overFix') + U.btn('Monitor', ':' + H.monitorId(), 'secondary') };
   ACT.overFix = () => { if (window.FACTRIGGERS) FACTRIGGERS.overFix(); if (window.PAIR) PAIR.relayFac('overFix'); toast('Salamat. Lalamig na ang chamber.', 'thermometer'); go(H.monitorId()); };
-  safetyScreen('S06', 'S06_Bukas ang pinto', 'door', 'warn', 'Bukas ang pinto', [['door', 'Isara ang pinto']], () => U.btn('DONE', 'doorClosed'), () => { S().machine.door = 'open'; save(); notify({ icon: 'door', tone: 'warning', title: 'Bukas ang pinto', desc: 'Isara ang pinto para tuloy ang pagpapatuyo.', go: 'S06' }); });
+  safetyScreen('S06', 'S06_Bukas ang pinto', 'door', 'warn', 'Bukas ang pinto', [['door', 'Isara ang pinto']], () => U.btn('DONE', 'doorClosed'), () => { S().machine.door = 'open'; save(); notify({ icon: 'door', tone: 'warning', title: 'Bukas ang pinto', desc: 'Nakahinto ang pagpapatuyo. Isara ang pinto para tumuloy.', go: 'S06' }); });
   ACT.doorClosed = () => { S().machine.door = 'closed'; save(); go(isOn() ? H.monitorId() : H.homeId()); };
-  safetyScreen('S07', 'S07_Problema sa makina', 'wrench', 'danger', 'Problema sa makina', [['power', 'Patayin ang makina'], ['phone', 'Tawagan ang admin']], () => U.btn('CALL', ':27'), () => notify({ icon: 'wrench', tone: 'critical', title: 'Problema sa makina', desc: 'Patayin ang makina at tawagan ang admin.', go: 'S07' }));
+  safetyScreen('S07', 'S07_Problema sa makina', 'wrench', 'danger', 'Problema sa makina', [['power', 'Patayin ang makina'], ['phone', 'Tawagan ang admin']], () => U.btn('FIXED', 'faultFixed') + U.btn('Call', ':27', 'secondary'), () => { S().fault = true; save(); notify({ icon: 'wrench', tone: 'critical', title: 'Problema sa makina', desc: 'Nakahinto ang pagpapatuyo. Patayin ang makina at tawagan ang admin.', go: 'S07' }); });
+  ACT.faultFixed = () => { S().fault = false; save(); toast('Tuloy ang pagpapatuyo', 'circle-check'); go(isOn() ? H.monitorId() : H.homeId()); };
   SC.S18 = { name: 'S18_Tapos na ang session', bar: { brand: true }, back: null, body: () => U.hero('hourglass', { white: true }) + '<div class="h2 center mt16">Tapos na ang session</div><p class="p muted center mt8">Mag-log in ulit. Tuloy ang makina.</p>', actions: () => U.btn('LOG IN', 'relogin') };
   ACT.relogin = () => { S().loggedIn = false; S().pin = ''; save(); go('02'); };
   SC.ST_EMERHENSIYA = {

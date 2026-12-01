@@ -6,14 +6,16 @@
  * whenever it changes. The GUEST phone shows the host's state and sends its own changes as patches; the host
  * accepts or rejects them (e.g. a setup lock already taken) and publishes the result to both.
  * Each phone keeps its own login, screens and notifications. Events caused by the other phone are turned into
- * the same notifications and screens the facilitator "Ate Lita" buttons produce in a one-phone demo.
+ * the same notifications and screens as in the one-phone flow.
  */
 (function () {
   'use strict';
   const SC = window.SCREENS, ACT = window.ACT, H = window.H, U = window.U, M = window.M;
   const S = () => window.S;
   const KEY = 'agap-pair', DEVKEY = 'agap-dev';
-  const SHARED = ['batch', 'lock', 'waiting', 'history', 'power', 'battery', 'speed', 'cooling'];
+  const LOCK_MS = 5 * 60000;   // setup lock without activity
+  const RUN = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);   // this page load (orders the host's states)
+  const SHARED = ['batch', 'lock', 'waiting', 'history', 'power', 'battery', 'speed', 'cooling', 'machine', 'fault'];
   const VOLATILE = ['tSum', 'tN', 'notified', 'batNotified'];   // per-phone bookkeeping inside a batch
 
   let dev; try { dev = localStorage.getItem(DEVKEY); } catch (e) { }
@@ -31,11 +33,13 @@
     SHARED.forEach((k) => { o[k] = s[k] === undefined ? null : s[k]; });
     if (o.batch) { const b = Object.assign({}, o.batch); VOLATILE.forEach((k) => delete b[k]); o.batch = b; }
     o.battery = Math.round(o.battery || 0);
+    const sm = window.MC && MC.sim;   // the host's chamber: the guest shows the same temperature and alerts
+    if (sm) o.temp = { t: Math.round(sm.t * 10) / 10, l: !!sm.latched, o: sm.over > 0 ? 1 : 0, hw: !!sm.hw };
     if (o.lock) o.lock = { by: o.lock.by === 'me' ? dev : (o.lock.dev || (P.partner && P.partner.dev) || 'other'), name: o.lock.by === 'me' ? H.me() : s.otherName, at: o.lock.at };
     return o;
   }
   const toLocalLock = (l) => (l ? { by: l.by === dev ? 'me' : 'other', at: l.at, dev: l.by } : null);
-  const view = () => { const s = S(); return JSON.parse(JSON.stringify({ batch: s.batch, lock: s.lock, waiting: s.waiting, power: s.power, history: s.history })); };
+  const view = () => { const s = S(); return JSON.parse(JSON.stringify({ batch: s.batch, lock: s.lock, waiting: s.waiting, power: s.power, history: s.history, battery: s.battery })); };
 
   // Comparable form of a shared field: ignores differences that are only cosmetic (lock display name,
   // record order), so the guest only re-sends real changes.
@@ -85,6 +89,8 @@
         notify({ icon: 'lock', tone: 'warning', title: 'Nag-aayos si ' + other, desc: 'Maghintay muna bago magsimula ng batch.', go: 'SB21', cta: 'View' });
         if (FREEHOME.test(at)) go(SB.homeId(), { replace: true });
       }
+    } else if (pl && pl.by === 'me' && !nl && !isOn(nb) && SETUP.test(at)) {   // my setup lock was released by the host (5 min without activity)
+      window.closeOverlay(); go('SB32');
     } else if (pl && pl.by === 'other' && !nl && !isOn(nb)) {
       toast('Libre na ang makina', 'lock-open');
       if (FREEHOME.test(at)) go(SB.homeId(), { replace: true });
@@ -100,9 +106,11 @@
       const rec = nxt.waiting.rec || {};
       if (nxt.waiting.kind === 'done') {
         if (P.role === 'guest') SB.doneNav(rec);
+      } else if (rec.reason === 'Emergency stop') {
+        // the emergency screen is already shown on both phones
       } else if (rec.stoppedBy !== me) {
         const outage = /kuryente/i.test(rec.reason || '');
-        if (outage && /^(18|19)$/.test(at)) { window.closeOverlay(); go('SB44'); openOverlay('SB45'); }
+        if (outage && /^(18|19)$/.test(at)) { window.closeOverlay(); openOverlay('SB45'); }   // sheet over the outage screen: "Sumagot si … · Inihinto"
         else {
           notify(outage ? { icon: 'pause', tone: 'warning', title: 'Sumagot si ' + other, desc: 'Inihinto ang pagpapatuyo. Naka-save sa Rekord.', go: 'SB44', cta: 'View' }
             : { icon: 'pause', tone: 'warning', title: 'Inihinto ni ' + other, desc: U.fishName(rec.fish) + ' – huminto sa ' + H.kg(rec.final) + ' kg. Alisin ang isda.', go: 'SB08', cta: 'View' });
@@ -117,14 +125,17 @@
     }
     // power
     if (prev.power === 'grid' && nxt.power === 'none') {
-      notify({ icon: 'unplug', tone: 'critical', title: 'Nawalan ng kuryente', desc: 'Huminto ang pag-init. Baterya muna ang gamit. Kailangan ang desisyon mo.', go: isOn(nb) ? '18' : H.homeId(), cta: 'Next' });
+      notify(H.powerMsg('cut'));
     } else if (prev.power === 'none' && nxt.power === 'grid') {
-      notify({ icon: 'plug-zap', tone: 'good', title: 'Bumalik ang kuryente', desc: isOn(nb) ? 'Ibalik sa kuryente ang pag-init?' : 'May kuryente na ulit ang makina.', go: isOn(nb) ? '23' : H.homeId(), cta: isOn(nb) ? 'Answer' : 'Open' });
+      notify(H.powerMsg('back'));
     }
+    // battery running low during an outage (the host's clock drains it; the guest is told here)
+    if (P.role === 'guest' && nxt.power === 'none' && isOn(nb) && prev.battery > S().settings.batWarn && nxt.battery <= S().settings.batWarn)
+      notify({ icon: 'battery-low', tone: 'warning', title: 'Mahina ang baterya', desc: Math.round(nxt.battery) + '% na lang. Tingnan ang kuryente.', go: 'ST_BATERYA', cta: 'View' });
     // heat source changed by the other phone during the batch
     if (isOn(pb) && isOn(nb) && pb.startedAt === nb.startedAt && pb.mode !== nb.mode) {
       notify({ icon: nb.mode === 'Electric' ? 'plug' : nb.mode === 'Solar' ? 'sun' : 'flame', tone: 'info', title: 'Sumagot si ' + other, desc: U.modeLabel(nb.mode) + ' na ang gamit sa pagpapatuyo.', go: H.monitorId(), cta: 'Monitor' });
-      if (/^(18|19|ALT|ALT_SOLAR|20|23|SB42)$/.test(at)) { window.closeOverlay(); go(H.monitorId()); }
+      if (/^(18|19|ALT|ALT_SOLAR|20|23)$/.test(at)) { window.closeOverlay(); go(H.monitorId()); }
     }
     // progress milestones on the guest (the host gets them from its own clock)
     if (P.role === 'guest' && isOn(pb) && isOn(nb) && pb.startedAt === nb.startedAt) {
@@ -137,6 +148,12 @@
   function softRender(prev, now) {
     if (JSON.stringify(prev) === JSON.stringify(now)) return;
     const d = SC[window.curScreen()]; if (d && (d.live || d.nav) && !window.curOverlay()) window.rerender();
+  }
+  function applyTemp(t) {
+    if (!t || !window.MC) return;
+    const sm = MC.sim, wasL = sm.latched, wasW = sm.t >= MC.WARN, wasHw = sm.hw;
+    sm.t = t.t; sm.latched = t.l; sm.over = t.o; sm.hw = t.hw;
+    if (S().loggedIn) MC.alerts(wasL, sm.latched, wasW, sm.t >= MC.WARN, 'ok', 'ok', wasHw, sm.hw);
   }
   /* ---------- host: accept a guest patch ---------- */
   function onPatch(m) {
@@ -155,11 +172,13 @@
   }
   /* ---------- guest: take the host's state ---------- */
   function onState(m) {
+    guestPoll();   // send any local change not sent yet, so this state cannot overwrite it (it becomes pending)
     const prev = view(), st = m.s || {}, pd = P.pend;
     if (pd && (m.ack || 0) >= pd.pid) P.pend = null;                       // host has our latest change
     const held = P.pend && Date.now() - P.pend.first < 6000 ? new Set(P.pend.keys) : new Set();
     if (P.pend && !held.size) P.pend = null;                               // not confirmed in 6 s: host wins
     SHARED.forEach((k) => { if (!held.has(k) && k in st) setField(k, st[k], true); });
+    applyTemp(st.temp);
     P.hostState = st; window.save();
     const now = view(); events(prev, now); softRender(prev, now);
   }
@@ -168,13 +187,13 @@
   function publishState(force) {
     if (!P.cli || !P.cli.ok || P.role !== 'host') return;
     const w = wire(), j = JSON.stringify(w), now = Date.now();
-    const nc = JSON.stringify(Object.assign({}, w, { batch: w.batch && Object.assign({}, w.batch, { h: 0 }), battery: 0 }));
+    const nc = JSON.stringify(Object.assign({}, w, { batch: w.batch && Object.assign({}, w.batch, { h: 0 }), battery: 0, temp: w.temp && Object.assign({}, w.temp, { t: 0 }) }));
     if (!force) {
       if (j === lastSent && now - lastBeat < 3000) return;
       if (nc === lastNoClock && now - lastBeat < 1000) return;   // only the clock/battery moved: at most 1 update/s
     }
     lastSent = j; lastNoClock = nc; lastBeat = now;
-    P.cli.publish(topic('state'), JSON.stringify({ from: dev, seq: ++P.seq, ack: P.ack, s: w }));
+    P.cli.publish(topic('state'), JSON.stringify({ from: dev, run: RUN, seq: ++P.seq, ack: P.ack, s: w }));
   }
   // Guest: send every field that differs from the host's last state (a cumulative patch). It is re-sent
   // until the host confirms it, so a lost message or a reload cannot leave the phones out of step.
@@ -199,7 +218,7 @@
   /* ---------- facilitator / remote-controller events reach both phones ----------
      Machine events (outage, low battery, alarms…) run on the phone where they were triggered and are
      passed to the partner, which runs the same trigger. Clock controls only matter on the host. */
-  const MACHINE = ['cut', 'back', 'lowbat', 'drop', 'emer', 'S05', 'S06', 'S07', 'simOver', 'overFix', 'simHw'];
+  const MACHINE = ['cut', 'back', 'lowbat', 'drop', 'emer', 'S06', 'S07', 'simOver', 'overFix', 'simHw'];
   const CLOCK = ['finish', 'skip1'];
   P.relayFac = (k) => {
     if (!P.active() || P.relaying || !P.cli || !P.cli.ok) return;
@@ -223,6 +242,12 @@
       if (P.active()) runFac(m.k); return;
     }
     if (t === topic('hello')) {
+      if (m.bye) {   // the other phone unlinked, reset or changed demo mode
+        if (!P.role || m.role === P.role) return;
+        P.leave(true); toast('The other phone left Shared Batch', 'smartphone', 4000);
+        if (S().scenario === 'shared') { window.closeOverlay(); go('MODE'); }
+        return;
+      }
       const was = P.partner, now = Date.now();
       if (m.role === P.role) return;                                    // two hosts or two guests: ignore
       P.partner = { dev: m.from, name: m.name || (was && was.name) || null, at: now, role: m.role };
@@ -237,6 +262,9 @@
     if (t === topic('state') && P.role === 'guest') {
       if (P.partner) P.partner.at = Date.now();
       if (!P.joined) { P.joined = true; if (window.curScreen() === 'PAIR') window.rerender(); }
+      // states can arrive out of order over the different relays: ignore one older than the last applied
+      if (m.run && m.run === P.hostRun && m.seq <= P.hostSeq) return;
+      P.hostRun = m.run; P.hostSeq = m.seq;
       if (S().scenario === 'shared') onState(m);
     }
   }
@@ -256,18 +284,36 @@
     try { localStorage.setItem(KEY, JSON.stringify({ role: role, code: code })); } catch (e) { }
     connect();
   };
-  P.leave = () => {
-    if (P.cli) P.cli.end(); P.cli = null; P.role = null; P.code = null; P.partner = null; P.joined = false;
+  P.leave = (silent) => {
+    if (P.cli && P.cli.ok && P.role && !silent) {   // tell the other phone, then disconnect
+      const c = P.cli, m = JSON.stringify({ from: dev, role: P.role, bye: true });
+      c.publish(topic('hello'), m); setTimeout(() => { c.publish(topic('hello'), m); c.end(); }, 400);
+    } else if (P.cli) P.cli.end();
+    if (wl) { try { wl.release(); } catch (e) { } wl = null; } P.cli = null; P.role = null; P.code = null; P.partner = null; P.joined = false;
     try { localStorage.removeItem(KEY); } catch (e) { }
-    if (S().scenario === 'shared') { S().otherName = 'Ate Lita'; window.save(); }
+    if (S().scenario === 'shared') { S().otherName = 'kasama'; window.save(); }
   };
 
   setInterval(() => {
     if (!P.role) return;
     hello();
-    if (P.partner && !P.lost && Date.now() - P.partner.at > 10000) { P.lost = true; toast('Lost connection to the other phone', 'wifi-off', 3500); }
+    if (P.partner && !P.lost && Date.now() - P.partner.at > 10000) { P.lost = true; toast('Lost connection to the other phone. Keep both screens on with the app open.', 'wifi-off', 4500); }
   }, 3000);
-  setInterval(() => { if (!P.active()) return; if (P.role === 'host') publishState(false); else guestPoll(); }, 300);
+  setInterval(() => { if (!P.active()) return; if (P.role === 'host') { lockExpiry(); publishState(false); } else guestPoll(); }, 300);
+  // The setup lock lasts 5 minutes without activity (each setup screen renews it), so a phone that walked
+  // away or lost its connection cannot block the machine. The host's clock decides.
+  function lockExpiry() {
+    const s = S(), l = s.lock;
+    if (!l || isOn(s.batch) || Date.now() - (l.at || 0) < LOCK_MS) return;
+    s.lock = null; s.setupStep = null; window.save();
+    if (l.by === 'me' && SETUP.test(cur())) { window.closeOverlay(); go('SB32'); }
+    else { toast('Libre na ang makina', 'lock-open'); if (FREEHOME.test(cur())) go(SB.homeId(), { replace: true }); }
+  }
+
+  // Keep the screen on while linked: a sleeping host phone would pause the batch on both phones.
+  let wl = null;
+  async function wake() { try { if (P.role && navigator.wakeLock && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { wl = null; } }
+  document.addEventListener('visibilitychange', wake); setInterval(wake, 5000);
 
   // resume a pairing after a page reload
   try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved && saved.role && /^\d{4}$/.test(saved.code)) { P.start(saved.role, saved.code); P.joined = saved.role === 'host'; } } catch (e) { }

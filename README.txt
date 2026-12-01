@@ -35,39 +35,64 @@ CHAMBER TEMPERATURE (live)
   - No live data for 10 s: the app says so and continues with the labelled simulated reading.
   Humidity and weight are still simulated in this prototype.
 
-TEMPERATURE SOURCE (facilitator only)
+TEMPERATURE SOURCE (facilitator only, Single phone)
   Live (default): real readings from the Raspberry Pi controller in /raspberry_pi.
   Simulated: for testing without a machine. Clearly labelled "SIMULATED (pang-test)" on screen.
-  "Simulate overheat" pushes the simulated chamber to 75°C to test the cutoff; "Hardware 80°C trip" tests the thermal-switch alert.
+  Shared Batch always uses the simulated chamber of the host phone, so both phones show the same reading.
+
+OVERHEATING (button "Overheating" in the panel and the controller)
+  70°C: warning on every phone. About 12 s later, if nobody acts, the chamber reaches 75°C (critical).
+  Electric: the heater turns off by itself at 75°C and back on below 65°C.
+  Biomass / Solar: the machine cannot switch off a fire or the sun. The alert says what to do (remove some
+  wood / shade the collector) and opens a screen with a DONE button; DONE cools the chamber.
+  "Overheat handled" in the panel or controller does the same as DONE. "Hardware 80°C trip" tests the
+  thermal-switch alert.
+
+MACHINE EVENTS
+  Power outage: drying pauses (electric). The phone that started the batch decides: continue with biomass
+  or solar, or stop. The other phone is told who decides and can only monitor.
+  Power back: the starter is asked whether to switch back to electric.
+  Low battery (15%): warning on every phone.
+  Heat dropped (biomass / solar): warning to add fuel or wait for the sun. Also happens by itself once per batch.
+  Door open / Machine problem: drying pauses until someone taps DONE / FIXED.
+  Emergency stop: the machine stops and the batch ends (saved in Rekord as stopped). The starter then
+  removes the fish.
 
 ALERTS
   Unread critical = red, unread "needs attention" = yellow, unread info = blue.
   Opened alerts return to the normal white style.
 
+ACCOUNT
+  Iba pa -> account card -> Account: username, mobile number, samahan, machine, PIN (hidden).
+
 FACILITATOR CONTROLS
-  Hidden panel: long-press the logo, or press ` / F2 on a keyboard.
-  Remote: open controller.html on another device and enter the 4-digit code shown on the app's
-  first screen. You can trigger power cuts, switch the temperature source, change the clock speed,
-  jump to any screen, and act as "Ate Lita" in the Shared Batch demo.
+  Hidden panel: long-press the logo, tap the clock 3 times, or press ` / F2 on a keyboard.
+  With two linked phones the panel only shows power, alarms, overheating, the clock and demo controls.
+  Remote: open controller.html on another device and enter the phone's 4-digit code (shown on the
+  first screen and in the panel). You can trigger machine events, change the clock speed and jump to
+  screens. With linked phones, use the HOST phone's code: machine events reach both phones; Go to
+  screen, Back and Reset only affect the host (Reset also unlinks the other phone).
 
 SHARED BATCH (two phones)
   Both phones need internet (mobile data or Wi-Fi). No database: the phones talk through the same
-  public relay as the remote controller.
+  public relays as the remote controller.
   1. On both phones open the app and tap "Shared Batch".
   2. Phone 1 taps Host and shows a 4-digit code. Phone 2 taps Join and types the code.
   3. Tap Continue on both. The host logs in as MangJun, the joining phone as MangJuan (PIN 123456).
-  Only the phone that started a batch can stop it or answer a power outage; the other phone monitors.
-  The Host phone runs the machine (drying clock, setup lock, batch, power, records). Whatever one phone
-  does (setting up, starting, stopping, answering a power outage, removing fish) appears on the other.
-  The host's code is also its remote-controller code: enter it in controller.html to control both
-  phones. Machine events (outage, power back, low battery, alarms) triggered from either phone's
-  facilitator panel or the controller appear on both phones.
-  Tips if linking is slow: keep both screens on with the app open; the pairing screen shows how many
-  relays each phone reached (they only need one in common). To unlink: facilitator panel ->
-  "Unlink phones", or choose a demo again.
+  Rules:
+  - One phone sets up at a time (setup lock). The lock is released after 5 minutes without activity.
+  - Only the phone that started a batch can stop it or answer a power outage / power back.
+  - Both phones' Home shows the running batch; the + button is gray while a batch runs or fish are waiting.
+  - When the batch is done, only the starter sees "Tapos na" with the fish-removal checklist. The other
+    phone stays on Home. After FISH REMOVED, the other phone gets "Handa na ang makina" and its + turns blue.
+  - The host phone runs the drying clock and the chamber temperature: keep both screens on with the app
+    open (the app asks the phone to keep the screen awake while linked).
+  - Unlink, Reset or Change scenario on one phone unlinks both.
+  Tips if linking is slow: the pairing screen shows how many relays each phone reached (they only need
+  one in common).
 
 DEMO MODES
-  Single phone – one phone, one machine (events from the facilitator panel).
+  Single phone – one phone, one machine (events from the facilitator panel or the controller).
   Shared Batch – two real phones linked by a 4-digit code share one machine (see above).
 
 RESET

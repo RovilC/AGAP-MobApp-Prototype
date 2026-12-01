@@ -65,6 +65,10 @@ class SafetyLogic(unittest.TestCase):
             o = step(s, Inputs(t_chamber=40, t_sht=40, **kw))
             self.assertFalse(o.contactor, kw)
 
+    def test_estop_is_not_reported_as_80c_trip(self):
+        o = step(self.s, Inputs(t_chamber=60, t_sht=60, chain_ok=False, estop_ok=False))
+        self.assertTrue(o.alarms["estop"]); self.assertFalse(o.alarms["hw_trip"]); self.assertFalse(o.contactor)
+
     def test_chain_open_reports_hw_trip_and_buzzer(self):
         o = step(self.s, Inputs(t_chamber=60, t_sht=60, chain_ok=False))
         self.assertTrue(o.alarms["hw_trip"]); self.assertTrue(o.buzzer)

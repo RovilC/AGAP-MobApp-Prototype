@@ -17,7 +17,8 @@
       loggedIn: S.loggedIn, batch: b && b.active ? { fish: b.fish, pct: window.M.pct(b), mode: b.mode, status: window.M.status(b), elapsed: window.H.dur(b.h) } : null,
       power: S.power, battery: Math.round(S.battery), speed: S.speed, source: S.source,
       chamber: (function () { const r = window.MC.reading(); return r.ok ? { v: r.v, heater: r.heater, limit: r.limit, warn: r.warn, hw: !!r.hw } : { err: r.err }; })(),
-      lock: S.lock ? (S.lock.by === 'me' ? 'this phone' : S.otherName) : null, waiting: S.waiting ? S.waiting.kind : null
+      lock: S.lock ? (S.lock.by === 'me' ? 'this phone' : S.otherName) : null, waiting: S.waiting ? S.waiting.kind : null,
+      paired: window.PAIR && window.PAIR.role && S.scenario === 'shared' ? { role: window.PAIR.role, partner: window.PAIR.partner ? window.PAIR.partnerName() : null } : null
     });
   }
   function screensList() {

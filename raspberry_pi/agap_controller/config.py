@@ -1,4 +1,5 @@
 """All tunable values in one place. Values match the AGAP Technical Finalization (Nov 2026)."""
+import os
 
 MACHINE_ID = "AGAP-001"
 TOPIC_BASE = "agap-proto-rovilc/v1/machine/" + MACHINE_ID   # same topics the app already uses
@@ -40,6 +41,10 @@ PIN_SSR = (17, 27, 22)    # via ULN2803; external pull-downs keep SSRs off at bo
 PIN_CONTACTOR = 23        # relay that closes the contactor coil (in series with E-stop + KSD301 80 °C)
 PIN_GRID = 24             # 220 VAC opto, HIGH = grid present
 PIN_CHAIN_OK = 26         # opto on contactor coil supply, HIGH = safety chain closed
+PIN_ESTOP_OK = 19         # E-stop auxiliary NC contact, HIGH = E-stop released (tells an E-stop apart from the 80 °C switch)
+# Set to False only for bench tests on a Pi with nothing wired to GPIO 19/26: otherwise the open inputs read as
+# "E-stop pressed / 80 °C tripped" all the time. The contactor is still interlocked in hardware either way.
+SAFETY_INPUTS_WIRED = os.environ.get("AGAP_SAFETY_INPUTS", "1") != "0"
 PIN_BUZZER = 4
 PIN_HX711_DOUT, PIN_HX711_SCK = 5, 6
 PIN_FAN_TACH = (16, 20, 21)
