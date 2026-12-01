@@ -806,7 +806,26 @@
   SC.ABOUT = { name: 'Tungkol sa app', sheet: () => '<div class="stack center"><img src="assets/img/logo-192.png" alt="AGAP" style="width:88px;height:88px;border-radius:50%;margin:0 auto"><div class="h2">AGAP</div><p class="p muted">Tuyo ang isda, umulan man o umaraw.<br>Prototype para sa usability test · v2.1</p><p class="small muted">Makina ' + S().machineId + ' · max ng heater 80°C</p>' + U.btn('Close', 'close', 'secondary') + '</div>' };
   SC['30'] = {
     name: '30_Iba pa', bar: { title: 'Iba pa', back: () => go(H.homeId()) }, nav: 'more', back: () => go(H.homeId()),
-    body: () => '<div class="stack" style="gap:12px">' + [['help', 'Tulong', ':27'], ['settings', 'Ayos', ':29'], ['log-out', 'Mag-log out', 'askLogout']].map((x) => '<div class="card tap listrow" ' + (x[2][0] === ':' ? 'data-go="' + x[2].slice(1) + '"' : 'data-act="' + x[2] + '"') + ' style="min-height:64px"><span class="' + (x[0] === 'log-out' ? 'dangerc' : 'blue') + '">' + ic(x[0], 24) + '</span><span class="grow p">' + x[1] + '</span><span class="muted">' + ic('chevron-right', 20) + '</span></div>').join('') + '</div>'
+    body: () => '<div class="stack" style="gap:12px">' + acctCard() + [['help', 'Tulong', ':27'], ['settings', 'Ayos', ':29'], ['log-out', 'Mag-log out', 'askLogout']].map((x) => '<div class="card tap listrow" ' + (x[2][0] === ':' ? 'data-go="' + x[2].slice(1) + '"' : 'data-act="' + x[2] + '"') + ' style="min-height:64px"><span class="' + (x[0] === 'log-out' ? 'dangerc' : 'blue') + '">' + ic(x[0], 24) + '</span><span class="grow p">' + x[1] + '</span><span class="muted">' + ic('chevron-right', 20) + '</span></div>').join('') + '</div>'
+  };
+  /* ---------- Account details ---------- */
+  const myAcct = () => { const s = S(); return H.findAccount(s.loginUser) || H.findAccount(s.operator) || { username: H.me(), samahan: s.samahan, phone: '' }; };
+  const fmtPhone = (p) => (p && p.length === 11 ? p.slice(0, 4) + ' ' + p.slice(4, 7) + ' ' + p.slice(7) : p || '—');
+  const avatar = (name, size) => '<span style="flex:none;width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:' + Math.round(size * .42) + 'px">' + H.esc(String(name || '?').replace(/^Mang\s*/i, '').charAt(0).toUpperCase() || '?') + '</span>';
+  function acctCard() {
+    const a = myAcct();
+    return '<div class="card tap listrow" data-go="ACCT" style="min-height:76px">' + avatar(a.username, 48) +
+      '<span class="grow"><b style="color:var(--navy);font-size:1.1rem">' + H.esc(a.username) + '</b><br><span class="small muted">Samahan ' + H.esc(a.samahan || '—') + '</span></span>' +
+      '<span class="muted">' + ic('chevron-right', 20) + '</span></div>';
+  }
+  SC.ACCT = {
+    name: 'Account', bar: { title: 'Account', back: () => go('30') }, nav: 'more', back: () => go('30'),
+    body: () => {
+      const a = myAcct(), row = (icn, k, v) => '<div class="card listrow" style="min-height:64px"><span class="blue">' + ic(icn, 24) + '</span><span class="grow"><span class="small muted">' + k + '</span><br><b>' + v + '</b></span></div>';
+      return '<div class="center mt8">' + avatar(a.username, 84).replace('display:flex', 'display:inline-flex') + '<div class="h2 mt8">' + H.esc(a.username) + '</div></div>' +
+        '<div class="stack mt16" style="gap:10px">' + row('user', 'Username', H.esc(a.username)) + row('phone', 'Mobile number', fmtPhone(a.phone)) +
+        row('users', 'Samahan', H.esc(a.samahan || '—')) + row('fish', 'Makina', H.esc(S().machineId)) + row('lock', 'PIN', '••••••') + '</div>';
+    }
   };
   ACT.askLogout = () => window.openOverlay('L09');
   SC.L09 = { name: 'L09_Mag-log out?', base: '30', sheet: () => '<div class="stack"><div class="h1">Mag-log out?</div><p class="p muted">Tuloy ang makina.</p>' + U.btn('YES, LOG OUT', 'doLogout') + U.btn('No', 'close', 'secondary') + '</div>' };
