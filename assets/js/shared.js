@@ -18,19 +18,20 @@
   };
   // Same bottom bar as the single-phone app; a blocked New Batch is explained by the dialog (SB25–SB27).
   SB.navMid = () => ({ label: 'Bagong<br>Batch', locked: false });
+  // New Batch uses the same screens as the single-phone flow; the setup lock works in the background.
   SB.onNew = () => {
     const s = S();
     if (s.raceNext) { s.raceNext = false; s.lock = { by: 'other', at: Date.now() }; window.save(); return go('SB34'); }
-    go('SB11');
+    SB.decideNew();
   };
   SB.decideNew = () => {
     const s = S(); const home = SB.homeId();
-    if (isOn()) { go(home, { replace: true }); return openOverlay('SB25'); }
-    if (s.waiting) { go(home, { replace: true }); return openOverlay('SB27'); }
-    if (s.lock && s.lock.by === 'other') { go(home, { replace: true }); return openOverlay('SB26'); }
-    if (s.lock && s.lock.by === 'me') return go(s.setupStep || 'SB28', { replace: true });
-    s.lock = { by: 'me', at: Date.now() }; s.setupStep = 'SB28'; window.save();
-    go('SB28', { replace: true });
+    if (isOn()) return go('S08');
+    if (s.waiting) { if (window.curScreen() !== home) go(home, { replace: true }); return openOverlay('SB27'); }
+    if (s.lock && s.lock.by === 'other') { if (window.curScreen() !== home) go(home, { replace: true }); return openOverlay('SB26'); }
+    if (s.machine && s.machine.door !== 'closed') return go('S06');
+    s.lock = { by: 'me', at: Date.now() }; s.setupStep = null; window.save();
+    go('S11a');
   };
   SB.onDone = (rec) => {
     const s = S(); H.addRecord(rec);
@@ -61,7 +62,7 @@
   SC.SB02 = Object.assign({ name: 'SB02_Home – may ibang nag-aayos (alt)', body: lockOther }, homeBase);
   SC.SB22 = Object.assign({ name: 'SB22_Home – ikaw ang nag-aayos', body: lockMine }, homeBase);
   SC.SB03 = Object.assign({ name: 'SB03_Home – ikaw ang nag-aayos (alt)', body: lockMine }, homeBase);
-  ACT.resumeSetup = () => { const s = S(); if (!s.lock || s.lock.by !== 'me') s.lock = { by: 'me', at: Date.now() }; window.save(); go(s.setupStep || 'SB28'); };
+  ACT.resumeSetup = () => { const s = S(); if (!s.lock || s.lock.by !== 'me') s.lock = { by: 'me', at: Date.now() }; window.save(); go(s.form ? '11' : 'S11a'); };
   function runHome() {
     const bb = b(); if (!bb) return '';
     return SC['06'].body();
@@ -89,46 +90,13 @@
   SC.SB26 = { name: 'SB26_Hindi puwede – may nag-aayos', dialog: true, sheet: () => '<div class="stack">' + U.hero('lock', { size: 's', deco: false, tone: 'warn' }) + '<div class="h2 center">May nag-aayos ng makina</div><p class="p center muted">Nag-aayos si ' + other() + '. Maghintay muna.</p>' + U.btn('Close', 'close', 'secondary') + '</div>' };
   SC.SB27 = { name: 'SB27_Hindi puwede – may isda pa', dialog: true, sheet: () => '<div class="stack">' + U.hero('fish', { size: 's', deco: false, tone: 'warn' }) + '<div class="h2 center">Hindi pa naaalis ang isda</div><p class="p center muted">Alisin muna ang isda.</p>' + U.btn('FISH REMOVED', 'toRemoval') + U.btn('Close', 'close', 'secondary') + '</div>' };
 
-  /* ---------- SB11 Checking machine before a new batch ---------- */
-  SC.SB11 = {
-    name: 'SB11_Sinusuri ang makina', bar: { title: 'Sinusuri ang makina' }, nav: 'new', transient: true, back: null,
-    body: () => '<div style="height:120px"></div><div class="center"><div class="spinner" style="margin:0 auto"></div></div><div class="h2 center mt16">Sinusuri ang makina…</div>',
-    after: [1300, () => SB.decideNew()]
-  };
-
-  /* ---------- Setup (owner) SB28–SB33 ---------- */
-  function setupShell(step, inner) {
-    return '<div class="row" style="gap:6px">' + [1, 2, 3, 4].map((i) => '<span style="flex:1;height:6px;border-radius:3px;background:' + (i <= step ? 'var(--blue)' : 'var(--sky)') + '"></span>').join('') + '</div><div class="row mt8" style="justify-content:space-between"><b class="blue">Hakbang ' + step + ' sa 4</b><span class="lock-badge">' + ic('lock-open', 14) + 'Hawak mo ang kandado</span></div>' + inner;
-  }
-  const setupBase = { bar: { title: 'Ihanda ang makina', back: () => openOverlay('SB33') }, back: () => openOverlay('SB33'), keys: { Escape: () => openOverlay('SB33') } };
-  SC.SB28 = Object.assign({
-    name: 'SB28_Ayos 1 – timbangin ang tray', enter: () => { S().setupStep = 'SB28'; window.save(); },
-    body: () => setupShell(1, U.hero('scale', { size: 'm' }) + '<div class="h2 center mt12">Tinitimbang ang walang lamang tray…</div><p class="p muted center mt8">Huwag galawin ang makina.</p>'),
-    actions: () => '<button class="btn primary" style="opacity:.75"><span class="spinner s" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>Tinitimbang…</button>',
-    after: [2600, () => { if (!SC.SB33._open) go('SB29', { replace: true }); else SC.SB33._pending = true; }]
-  }, setupBase);
-  SC.SB29 = Object.assign({ name: 'SB29_Ayos 2 – ilagay ang tray', enter: () => { S().setupStep = 'SB29'; window.save(); }, body: () => setupShell(2, U.hero('trays', { size: 'm' }) + '<div class="h2 center mt12">Ilagay ang mga tray ng isda</div><p class="p muted center mt8">Ipantay ang bawat tray. Isara ang pinto.</p>'), actions: () => U.btn('Loaded', ':SB30') }, setupBase);
-  SC.SB30 = Object.assign({ name: 'SB30_Ayos 3 – pinagmulan ng init', enter: () => { S().setupStep = 'SB30'; window.save(); }, body: () => setupShell(3, U.hero(S().power === 'none' ? 'battery' : 'plug-zap', { size: 'm' }) + '<div class="h2 center mt12">' + (S().power === 'none' ? 'Biomass' : 'Kuryente') + ' ang gagamitin</div><div class="center mt8">' + (S().power === 'none' ? U.chip('triangle-alert', 'Walang kuryente', 'warn') : U.chip('circle-check', 'May kuryente', 'ok')) + '</div>'), actions: () => U.btn('Next', ':SB31') }, setupBase);
-  SC.SB31 = Object.assign({ name: 'SB31_Ayos 4 – unang timbang', enter: () => { S().setupStep = 'SB31'; window.save(); }, body: () => setupShell(4, U.hero('scale', { size: 'm', tone: 'ok' }) + '<div class="h3 center mt12">Unang timbang</div><div class="huge center mt8">26.4 kg</div><div class="center mt8">' + U.chip('circle-check', 'Tama', 'ok') + '</div>'), actions: () => U.btn('Continue', 'setupToForm') }, setupBase);
-  ACT.setupToForm = () => { const s = S(); s.form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT }; s.setupStep = '11'; window.save(); go('11'); };
-  SC.SB33 = {
-    name: 'SB33_Iwan ang pag-aayos?', base: null,
-    enter: () => { SC.SB33._open = true; }, onClose: () => { SC.SB33._open = false; if (SC.SB33._pending) { SC.SB33._pending = false; if (window.curScreen() === 'SB28') go('SB29', { replace: true }); } },
-    sheet: () => '<div class="stack"><div class="h1">Iwan ang pag-aayos?</div><p class="p muted">Magagamit na ng iba ang makina.</p>' + U.btn('YES, LEAVE', 'leaveSetup') + U.btn('No', 'closeSB33', 'secondary') + '</div>'
-  };
-  ACT.closeSB33 = () => { window.closeOverlay(); SC.SB33.onClose(); };
-  ACT.leaveSetup = () => { SC.SB33._open = false; SC.SB33._pending = false; window.closeOverlay(); const s = S(); s.lock = null; s.setupStep = null; window.save(); go('SB01'); toast('Binitawan ang kandado', 'lock-open'); };
+  /* ---------- Setup uses the single-phone screens (S11a–S11e → 11 → S09); see SB.decideNew ---------- */
   SC.SB32 = { name: 'SB32_Natapos ang oras ng pag-aayos', bar: { brand: true }, back: () => go(SB.homeId()), body: () => U.hero('hourglass', { tone: 'warn' }) + '<div class="h1 center mt12">Natapos ang oras ng pag-aayos</div><p class="p muted center mt8">Walang galaw sa loob ng 5 minuto. Binitawan ang makina.</p>', actions: () => U.btn('START AGAIN', 'navNew') + U.btn('Home', 'goHome', 'secondary') };
   SC.SB34 = { name: 'SB34_May nauna na', bar: { title: 'Pag-aayos', back: () => go(SB.homeId()) }, back: () => go(SB.homeId()), body: () => U.hero('users', { tone: 'warn' }) + '<div class="h2 center mt12">May nauna na</div><p class="p center muted mt8">Nag-aayos si ' + other() + '. Maghintay muna.</p>', actions: () => U.btn('OK', 'goHome') };
   SC.SB35 = {
     name: 'SB35_Nasimulan na ang batch', bar: { brand: true }, back: null, transient: true,
     body: () => { const bb = b() || { fish: 'Galunggong', starter: other() }; return U.hero('fish', { tone: 'warn' }) + '<div class="h1 center mt12">Kasisimula lang ng batch</div><p class="p muted center mt8">Ni ' + bb.starter + ' · ' + U.fishName(bb.fish) + '</p><p class="p center mt12">Dadalhin ka sa monitoring…</p><div class="center mt16"><span class="spinner s" style="display:inline-block"></span></div>'; },
     after: [2600, () => go('SB05')]
-  };
-  SC.SB36 = {
-    name: 'SB36_Sinisimulan – sinusuri ang makina', bar: { title: 'Sinisimulan' }, back: null, transient: true,
-    body: () => '<div style="height:120px"></div><div class="center"><div class="spinner" style="margin:0 auto"></div></div><div class="h2 center mt16">Sinusuri ang makina…</div><p class="p muted center mt8">Sarado ba ang pinto? Pantay ba ang tray?</p>',
-    after: [1800, () => { const s = S(); if (s.raceBatchNext) { s.raceBatchNext = false; window.save(); FAC.oStart(true); return; } go('ST_KINUKUHA'); }]
   };
 
   /* ---------- Operator name SB14–SB16 (only if the account has no name) ---------- */
@@ -159,7 +127,7 @@
     name: 'SB05_Subaybayan – shared', bar: { title: 'Subaybayan', back: () => go(SB.homeId()) }, nav: 'dash', live: true, back: () => go(SB.homeId()),
     keys: { L: () => { S().connected = false; window.save(); go('S04'); }, H: 'S05', D: 'S06', E: 'S07', X: 'S18' },
     enter: () => { if (!isOn()) go(SB.homeId(), { replace: true }); },
-    body: () => (b() ? SC['15'].body() + '<p class="tiny muted mt12">Puwedeng ihinto ng kahit sino sa SUBAD ang batch na ito.</p>' : ''),
+    body: () => (b() ? SC['15'].body() : ''),
     actions: () => U.btn('Stop', 'sbAskStop', 'danger')
   };
   const origAskStop = ACT.askStop; ACT.askStop = () => (S().scenario === 'shared' ? ACT.sbAskStop() : origAskStop());
@@ -306,6 +274,11 @@
 
   /* ---------- Shared-mode routing on main screens ---------- */
   ['05', '06'].forEach((id) => { const e = SC[id].enter; SC[id].enter = (o) => { if (S().scenario === 'shared') return go(SB.homeId(), { replace: true }); e && e(o); }; });
-  const formBack = () => (S().scenario === 'shared' ? openOverlay('SB33') : go(H.homeId()));
-  SC['11'].back = formBack; SC['11'].bar = { title: 'Bagong batch', back: formBack };
+  // Leaving the setup screens releases the setup lock silently (same back behaviour as single phone).
+  SB.leaveSetup = () => { const s = S(); if (s.scenario === 'shared' && s.lock && s.lock.by === 'me' && !isOn()) { s.lock = null; s.setupStep = null; window.save(); } go(H.homeId()); };
+  ['S11a', 'S11b', 'S11c', 'S11d', 'S11e', '11'].forEach((id) => {
+    const d = SC[id]; if (!d) return;
+    d.back = SB.leaveSetup; d.bar = Object.assign({}, d.bar || {}, { back: SB.leaveSetup });
+    if (d.keys) d.keys = Object.assign({}, d.keys, { Escape: SB.leaveSetup });
+  });
 })();

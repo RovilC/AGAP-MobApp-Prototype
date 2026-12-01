@@ -461,7 +461,7 @@
   ACT.confirmStart = () => {
     const s = S();
     if (s.failStart) { s.failStart = false; save(); return go('S16'); }
-    if (s.scenario === 'shared') return go('SB36');
+    if (s.scenario === 'shared' && s.raceBatchNext) { s.raceBatchNext = false; save(); return window.FACTRIGGERS.oStart(true); }
     if (isOn()) return go('S08');
     go('ST_KINUKUHA');
   };
