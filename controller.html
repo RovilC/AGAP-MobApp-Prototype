@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fil">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,33 +43,34 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
 <header><img src="assets/img/logo-96.png" alt=""><b>AGAP · Remote Controller</b><span id="pill" class="pill">offline</span></header>
 <main>
   <div class="card">
-    <h3>1 · Ilagay ang code mula sa cellphone ng tester</h3>
+    <h3>1 · Enter the code from the tester's phone</h3>
     <div class="code"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" autocomplete="off"><button id="connect" class="primary" style="width:120px">Connect</button></div>
-    <p class="muted" style="margin:10px 0 0">Makikita ang code sa unang screen ng app (Pumili ng demo) o sa facilitator panel. Kailangan ng internet ang dalawang device.</p>
+    <p class="muted" style="margin:10px 0 0">The code is on the app's first screen (Choose a demo) or in the facilitator panel. Both devices need internet.</p>
   </div>
 
   <div class="card">
-    <h3>Lagay ng app ng tester</h3>
-    <div id="stat" class="stat muted">Hinihintay ang cellphone…</div>
+    <h3>Tester's app</h3>
+    <div id="stat" class="stat muted">Waiting for the phone…</div>
   </div>
 
   <div id="controls" class="hide">
-    <div class="card"><h3>Pinagmulan ng temperature</h3><div class="grid">
-      <button class="good" data-k="srcLive">Live machine<small>totoong SHT31 reading mula sa ESP32</small></button>
-      <button data-k="srcSim">Simulated<small>pang-test, kahit walang makina</small></button>
-      <button class="hot" data-k="simOver">Simulate overheat<small>simulated lang · test ng 80°C cutoff</small></button>
+    <div class="card"><h3>Temperature source</h3><div class="grid">
+      <button class="good" data-k="srcLive">Live machine<small>real K-type reading from the Raspberry Pi</small></button>
+      <button data-k="srcSim">Simulated<small>test only, no machine needed</small></button>
+      <button class="hot" data-k="simOver">Simulate overheat<small>simulated only · tests the 75°C cutoff</small></button>
+      <button class="hot" data-k="simHw">Hardware 80°C trip<small>simulated · thermal switch (tap again to reset)</small></button>
     </div></div>
 
-    <div class="card"><h3>Kuryente at baterya</h3><div class="grid">
-      <button class="hot" data-k="cut">⚡ Power outage<small>abiso + tanong kung itutuloy</small></button>
-      <button class="good" data-k="back">Power back<small>tanong kung lilipat</small></button>
+    <div class="card"><h3>Power and battery</h3><div class="grid">
+      <button class="hot" data-k="cut">⚡ Power outage<small>alert + continue?</small></button>
+      <button class="good" data-k="back">Power back<small>switch back?</small></button>
       <button data-k="lowbat">Low battery<small>15%</small></button>
       <button data-k="drop">Heat dropped<small>biomass / solar</small></button>
-      <button data-k="insuff">Not enough power<small>bago magsimula</small></button>
+      <button data-k="insuff">Not enough power<small>before start</small></button>
       <button data-k="S06">Door open</button>
     </div></div>
 
-    <div class="card"><h3>Makina at koneksyon</h3><div class="grid">
+    <div class="card"><h3>Machine and connection</h3><div class="grid">
       <button data-k="S07">Machine problem</button>
       <button data-k="emer">Emergency stop</button>
       <button data-k="lost">Connection lost</button>
@@ -77,19 +78,19 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
       <button data-k="S14">No new alerts</button>
     </div></div>
 
-    <div class="card"><h3>Orasan ng pagpapatuyo</h3>
+    <div class="card"><h3>Drying clock</h3>
       <select id="speed">
-        <option value="demo30">Pang-test (~30 seg ang buong batch)</option>
+        <option value="demo30">Test (~30 s per batch)</option>
         <option value="figma">Figma demo (~50 s)</option>
-        <option value="fast">Mabilis (~3 min)</option>
-        <option value="med">Katamtaman (~8 min)</option>
-        <option value="slow">Mabagal (~20 min)</option>
-        <option value="real">Totoong oras (6 oras 20 min)</option>
+        <option value="fast">Fast (~3 min)</option>
+        <option value="med">Medium (~8 min)</option>
+        <option value="slow">Slow (~20 min)</option>
+        <option value="real">Real time (8 h)</option>
       </select>
       <div class="grid" style="margin-top:8px"><button data-k="skip1">+1 hour</button><button data-k="finish">Finish batch</button></div>
     </div>
 
-    <div id="sharedBox" class="card hide"><h3>Ibang cellphone (Ate Lita)</h3><div class="grid">
+    <div id="sharedBox" class="card hide"><h3>Simulated other phone (Ate Lita)</h3><div class="grid">
       <button data-k="oLock">Ate Lita is setting up</button>
       <button data-k="oLockEnd">Her lock expired</button>
       <button data-k="oStart">She started a batch</button>
@@ -102,9 +103,9 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
       <button data-k="syncFail">Machine check fails</button>
     </div></div>
 
-    <div class="card"><h3>Pumunta sa screen</h3>
-      <select id="jump"><option value="">— kinukuha ang listahan… —</option></select>
-      <div class="grid" style="margin-top:8px"><button id="backBtn">← Back (Android back)</button><button id="reset" class="hot">Reset demo<small>pindutin nang 2 beses</small></button></div>
+    <div class="card"><h3>Go to screen</h3>
+      <select id="jump"><option value="">— loading list… —</option></select>
+      <div class="grid" style="margin-top:8px"><button id="backBtn">← Back (Android back)</button><button id="reset" class="hot">Reset demo<small>tap twice</small></button></div>
     </div>
   </div>
 </main>
@@ -116,44 +117,44 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
   let cli = null, base = null, last = null, lastAt = 0, armed = 0;
   try { $('code').value = localStorage.getItem('agap-ctrl-code') || ''; } catch (e) {}
   function flash(t) { const f = $('flash'); f.textContent = t; f.classList.add('show'); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('show'), 1400); }
-  function send(obj, label) { if (!cli || !cli.publish(base + '/cmd', JSON.stringify(obj))) { flash('Hindi pa nakakonekta'); return; } flash('Naipadala: ' + (label || obj.k || obj.t)); }
+  function send(obj, label) { if (!cli || !cli.publish(base + '/cmd', JSON.stringify(obj))) { flash('Not connected yet'); return; } flash('Sent: ' + (label || obj.k || obj.t)); }
   function chamber(l) {
     const c = l.chamber || {}; const src = l.source === 'sim' ? ' <span style="color:#f6c26b">(SIMULATED)</span>' : ' (live)';
     if (c.err) return 'Chamber: <b style="color:#ff8a80">' + c.err + '</b>' + src + '<br>';
-    return 'Chamber: <b style="color:' + (c.limit ? '#ff8a80' : c.warn ? '#f6c26b' : '#fff') + '">' + c.v + '°C</b> · heater ' + (c.heater ? 'on' : 'off') + (c.limit ? ' · <b>MAX 80°C</b>' : '') + src + '<br>';
+    return 'Chamber: <b style="color:' + (c.limit ? '#ff8a80' : c.warn ? '#f6c26b' : '#fff') + '">' + c.v + '°C</b> · heater ' + (c.heater ? 'on' : 'off') + (c.hw ? ' · <b>80°C HARDWARE TRIP</b>' : c.limit ? ' · <b>75°C CUTOFF</b>' : '') + src + '<br>';
   }
   function render() {
     const online = last && Date.now() - lastAt < 7000;
-    $('pill').textContent = !cli ? 'offline' : !cli.ok ? 'kumokonekta…' : online ? 'konektado sa cellphone' : 'hinihintay ang cellphone';
+    $('pill').textContent = !cli ? 'offline' : !cli.ok ? 'connecting…' : online ? 'phone connected' : 'waiting for phone';
     $('pill').className = 'pill' + (online ? ' on' : '');
     $('controls').classList.toggle('hide', !cli);
     if (!last) return;
     const b = last.batch;
     $('stat').className = 'stat';
     $('stat').innerHTML = '<div class="big">' + (last.screen || '') + '</div>' +
-      'Senaryo: <b>' + (last.scenario === 'shared' ? 'Shared Batch' : last.scenario === 'orig' ? 'Orihinal' : '—') + '</b> · ' + (last.loggedIn ? 'naka-login' : 'hindi pa naka-login') + '<br>' +
-      'Batch: <b>' + (b ? b.fish + ' · ' + b.pct + '% · ' + b.elapsed + ' · ' + b.status + ' · ' + b.mode : 'wala') + '</b><br>' + chamber(last) +
-      'Kuryente: <b>' + (last.power === 'grid' ? 'meron' : 'WALA') + '</b> · Baterya <b>' + last.battery + '%</b>' +
-      (last.scenario === 'shared' ? '<br>Kandado: <b>' + (last.lock || 'libre') + '</b>' + (last.waiting ? ' · hinihintay alisin ang isda' : '') : '') +
-      (online ? '' : '<br><span style="color:#f6b26b">Walang balita mula sa cellphone. Bukas ba ang app at may internet?</span>');
+      'Scenario: <b>' + (last.scenario === 'shared' ? 'Shared Batch' : last.scenario === 'orig' ? 'Single phone' : '—') + '</b> · ' + (last.loggedIn ? 'logged in' : 'not logged in') + '<br>' +
+      'Batch: <b>' + (b ? b.fish + ' · ' + b.pct + '% · ' + b.elapsed + ' · ' + b.status + ' · ' + b.mode : 'none') + '</b><br>' + chamber(last) +
+      'Power: <b>' + (last.power === 'grid' ? 'on' : 'OUT') + '</b> · Battery <b>' + last.battery + '%</b>' +
+      (last.scenario === 'shared' ? '<br>Setup lock: <b>' + (last.lock || 'free') + '</b>' + (last.waiting ? ' · waiting for fish removal' : '') : '') +
+      (online ? '' : '<br><span style="color:#f6b26b">No updates from the phone. Is the app open and online?</span>');
     $('sharedBox').classList.toggle('hide', last.scenario !== 'shared');
     if (document.activeElement !== $('speed')) $('speed').value = last.speed || 'demo30';
   }
   setInterval(render, 1000);
   $('connect').onclick = () => {
     const code = $('code').value.replace(/\D/g, '');
-    if (code.length !== 4) { flash('4 na numero ang code'); return; }
+    if (code.length !== 4) { flash('Code is 4 digits'); return; }
     try { localStorage.setItem('agap-ctrl-code', code); } catch (e) {}
     if (cli) cli.end();
     last = null; base = AGAP_TOPIC(code);
-    $('stat').className = 'stat muted'; $('stat').textContent = 'Hinihintay ang cellphone na may code ' + code + '…';
+    $('stat').className = 'stat muted'; $('stat').textContent = 'Waiting for the phone with code ' + code + '…';
     cli = new MiniMQTT({
       clientId: 'agap-ctrl-' + Math.random().toString(36).slice(2, 9),
       onStatus: render,
       onConnect: () => { cli.subscribe(base + '/state'); cli.subscribe(base + '/list'); cli.publish(base + '/cmd', JSON.stringify({ t: 'list' })); },
       onMessage: (topic, msg) => {
         if (topic === base + '/state') { try { last = JSON.parse(msg); lastAt = Date.now(); } catch (e) {} render(); }
-        if (topic === base + '/list') { try { const l = JSON.parse(msg); $('jump').innerHTML = '<option value="">— piliin ang screen —</option>' + l.map((x) => '<option value="' + x[0] + '">' + x[1].replace(/</g, '&lt;') + '</option>').join(''); } catch (e) {} }
+        if (topic === base + '/list') { try { const l = JSON.parse(msg); $('jump').innerHTML = '<option value="">— choose a screen —</option>' + l.map((x) => '<option value="' + x[0] + '">' + x[1].replace(/</g, '&lt;') + '</option>').join(''); } catch (e) {} }
       }
     });
     render();
@@ -162,7 +163,7 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
   $('speed').onchange = (e) => send({ t: 'speed', v: e.target.value }, 'speed');
   $('jump').onchange = (e) => { if (e.target.value) { send({ t: 'go', s: e.target.value }, 'screen'); e.target.value = ''; } };
   $('backBtn').onclick = () => send({ t: 'back' }, 'back');
-  $('reset').onclick = () => { if (Date.now() - armed > 3000) { armed = Date.now(); flash('Pindutin ulit para i-reset'); return; } armed = 0; send({ t: 'reset' }, 'reset'); };
+  $('reset').onclick = () => { if (Date.now() - armed > 3000) { armed = Date.now(); flash('Tap again to reset'); return; } armed = 0; send({ t: 'reset' }, 'reset'); };
   $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('connect').click(); });
   if ($('code').value.length === 4 && /[?&]auto=1/.test(location.search)) $('connect').click();
 })();

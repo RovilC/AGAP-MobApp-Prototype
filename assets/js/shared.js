@@ -16,13 +16,8 @@
     if (s.lock) return s.lock.by === 'me' ? 'SB22' : 'SB21';
     return 'SB01';
   };
-  SB.navMid = () => {
-    const s = S();
-    if (isOn()) return { label: 'May<br>batch', locked: true };
-    if (s.lock) return { label: 'May<br>nag-aayos', locked: s.lock.by !== 'me' };
-    if (s.waiting) return { label: 'Alisin<br>ang isda', locked: true };
-    return { label: 'Bagong<br>Batch', locked: false };
-  };
+  // Same bottom bar as the single-phone app; a blocked New Batch is explained by the dialog (SB25–SB27).
+  SB.navMid = () => ({ label: 'Bagong<br>Batch', locked: false });
   SB.onNew = () => {
     const s = S();
     if (s.raceNext) { s.raceNext = false; s.lock = { by: 'other', at: Date.now() }; window.save(); return go('SB34'); }
@@ -54,14 +49,13 @@
 
   /* ---------- Homes (same layout as the original Home) ---------- */
   function freeHome() {
-    return U.dashCard() + U.offlineBanner() + U.powerBanner() + U.tempCard() + '<div class="mt12">' + U.btn('+ New Batch', 'navNew', 'primary', U.ready() ? '' : 'disabled') + '</div>' +
-      note('users', 'Iisang batch para sa lahat ng cellphone ng SUBAD.') + U.homeCards(false);
+    return U.dashCard() + U.offlineBanner() + U.powerBanner() + U.tempCard() + '<div class="mt12">' + U.btn('+ New Batch', 'navNew', 'primary', U.ready() ? '' : 'disabled') + '</div>' + U.homeCards(false);
   }
   SC.SB01 = Object.assign({ name: 'SB01_Home – libre', body: freeHome }, homeBase);
   SC.SB53 = Object.assign({ name: 'SB53_Home – handa ang makina (toast)', body: freeHome, mounted: toastOnMount('Handa na ang makina sa bagong batch.') }, homeBase);
   SC.SB54 = Object.assign({ name: 'SB54_Home – walang batch (toast)', body: freeHome, mounted: toastOnMount('Walang batch na tumatakbo.') }, homeBase);
   SC.SB12 = Object.assign({ name: 'SB12_Home – natapos ang kandado', body: () => U.dashCard() + '<div class="mt8">' + U.banner('info', 'lock-open', 'Natapos ang oras ng pag-aayos', 'Walang galaw sa loob ng 5 minuto. Libre na ang makina.') + '</div>' + U.tempCard() + '<div class="mt12">' + U.btn('+ New Batch', 'navNew', 'primary', U.ready() ? '' : 'disabled') + '</div>' + U.homeCards(false) }, homeBase);
-  const lockOther = () => U.dashCard() + '<div class="mt8">' + U.banner('warn', 'lock', 'Nag-aayos si ' + other(), 'Maghintay muna. Magbubukas pag 5 minutong walang galaw.') + '</div>' + U.tempCard() + '<div class="mt12">' + U.btn(ic('lock', 20) + 'Someone is setting up', 'noop', 'primary', 'disabled') + '</div>' + freshRow() + U.homeCards(false);
+  const lockOther = () => U.dashCard() + '<div class="mt8">' + U.banner('warn', 'lock', 'Nag-aayos si ' + other(), 'Maghintay muna. Magbubukas pag 5 minutong walang galaw.') + '</div>' + U.tempCard() + '<div class="mt12">' + U.btn('+ New Batch', 'noop', 'primary', 'disabled') + '</div>' + U.homeCards(false);
   const lockMine = () => U.dashCard() + '<div class="mt8">' + U.banner('info', 'lock-open', 'Ikaw ang nag-aayos', 'Matatapos ang kandado pag 5 minutong walang galaw.') + '</div>' + U.tempCard() + '<div class="mt12">' + U.btn('CONTINUE SETUP', 'resumeSetup') + '</div>' + U.homeCards(false);
   SC.SB21 = Object.assign({ name: 'SB21_Home – may ibang nag-aayos', body: lockOther }, homeBase);
   SC.SB02 = Object.assign({ name: 'SB02_Home – may ibang nag-aayos (alt)', body: lockOther }, homeBase);
@@ -70,8 +64,7 @@
   ACT.resumeSetup = () => { const s = S(); if (!s.lock || s.lock.by !== 'me') s.lock = { by: 'me', at: Date.now() }; window.save(); go(s.setupStep || 'SB28'); };
   function runHome() {
     const bb = b(); if (!bb) return '';
-    const mine = bb.starter === H.me();
-    return U.dashCard() + note(mine ? 'user' : 'users', mine ? '<b>Ikaw ang nagsimula</b> ng batch na ito.' : 'Sinimulan ni <b>' + bb.starter + '</b>.') + SC['06'].body().replace(U.dashCard(), '') + freshRow();
+    return SC['06'].body();
   }
   SC.SB19 = Object.assign({ name: 'SB19_Home – may batch (iba)', body: runHome }, homeBase);
   SC.SB20 = Object.assign({ name: 'SB20_Home – may batch (ikaw)', body: runHome }, homeBase);
@@ -99,7 +92,7 @@
   /* ---------- SB11 Checking machine before a new batch ---------- */
   SC.SB11 = {
     name: 'SB11_Sinusuri ang makina', bar: { title: 'Sinusuri ang makina' }, nav: 'new', transient: true, back: null,
-    body: () => '<div style="height:120px"></div><div class="center"><div class="spinner" style="margin:0 auto"></div></div><div class="h2 center mt16">Sinusuri ang makina…</div><p class="p muted center mt8">Kinukuha ang pinakabagong lagay ng batch.</p>',
+    body: () => '<div style="height:120px"></div><div class="center"><div class="spinner" style="margin:0 auto"></div></div><div class="h2 center mt16">Sinusuri ang makina…</div>',
     after: [1300, () => SB.decideNew()]
   };
 
@@ -115,9 +108,9 @@
     after: [2600, () => { if (!SC.SB33._open) go('SB29', { replace: true }); else SC.SB33._pending = true; }]
   }, setupBase);
   SC.SB29 = Object.assign({ name: 'SB29_Ayos 2 – ilagay ang tray', enter: () => { S().setupStep = 'SB29'; window.save(); }, body: () => setupShell(2, U.hero('trays', { size: 'm' }) + '<div class="h2 center mt12">Ilagay ang mga tray ng isda</div><p class="p muted center mt8">Ipantay ang bawat tray. Isara ang pinto.</p>'), actions: () => U.btn('Loaded', ':SB30') }, setupBase);
-  SC.SB30 = Object.assign({ name: 'SB30_Ayos 3 – pinagmulan ng init', enter: () => { S().setupStep = 'SB30'; window.save(); }, body: () => setupShell(3, U.hero(S().power === 'none' ? 'battery' : 'plug-zap', { size: 'm' }) + '<div class="h2 center mt12">' + (S().power === 'none' ? 'Biomass' : 'Kuryente') + ' ang gagamitin</div><div class="center mt8">' + (S().power === 'none' ? U.chip('triangle-alert', 'Walang kuryente', 'warn') : U.chip('circle-check', 'May kuryente', 'ok')) + '</div><p class="p muted center mt12">Kusang nakita ng makina.</p>'), actions: () => U.btn('Next', ':SB31') }, setupBase);
+  SC.SB30 = Object.assign({ name: 'SB30_Ayos 3 – pinagmulan ng init', enter: () => { S().setupStep = 'SB30'; window.save(); }, body: () => setupShell(3, U.hero(S().power === 'none' ? 'battery' : 'plug-zap', { size: 'm' }) + '<div class="h2 center mt12">' + (S().power === 'none' ? 'Biomass' : 'Kuryente') + ' ang gagamitin</div><div class="center mt8">' + (S().power === 'none' ? U.chip('triangle-alert', 'Walang kuryente', 'warn') : U.chip('circle-check', 'May kuryente', 'ok')) + '</div>'), actions: () => U.btn('Next', ':SB31') }, setupBase);
   SC.SB31 = Object.assign({ name: 'SB31_Ayos 4 – unang timbang', enter: () => { S().setupStep = 'SB31'; window.save(); }, body: () => setupShell(4, U.hero('scale', { size: 'm', tone: 'ok' }) + '<div class="h3 center mt12">Unang timbang</div><div class="huge center mt8">26.4 kg</div><div class="center mt8">' + U.chip('circle-check', 'Tama', 'ok') + '</div>'), actions: () => U.btn('Continue', 'setupToForm') }, setupBase);
-  ACT.setupToForm = () => { const s = S(); s.form = { fish: 'Galunggong', target: 17.2, temp: 68 }; s.setupStep = '11'; window.save(); go('11'); };
+  ACT.setupToForm = () => { const s = S(); s.form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT }; s.setupStep = '11'; window.save(); go('11'); };
   SC.SB33 = {
     name: 'SB33_Iwan ang pag-aayos?', base: null,
     enter: () => { SC.SB33._open = true; }, onClose: () => { SC.SB33._open = false; if (SC.SB33._pending) { SC.SB33._pending = false; if (window.curScreen() === 'SB28') go('SB29', { replace: true }); } },
@@ -151,13 +144,13 @@
   /* ---------- Machine check / sync ---------- */
   SC.SB17 = {
     name: 'SB17_Sinusuri ang lagay ng makina', bar: { brand: true }, back: null, transient: true,
-    body: () => '<div style="height:120px"></div><div class="center"><div class="spinner" style="margin:0 auto"></div></div><div class="h2 center mt16">Sinusuri ang makina…</div><p class="p muted center mt8">Kinukuha ang kasalukuyang batch.</p>',
+    body: () => '<div style="height:120px"></div><div class="center"><div class="spinner" style="margin:0 auto"></div></div><div class="h2 center mt16">Sinusuri ang makina…</div>',
     after: [1800, () => { const s = S(); if (s.syncFailNext) { s.syncFailNext = false; window.save(); return go('SB18'); } go(SB.homeId()); }]
   };
   SC.SB18 = { name: 'SB18_Hindi masuri ang makina', bar: { brand: true }, back: () => go('03'), body: () => U.hero('circle-alert', { tone: 'danger' }) + '<div class="h1 center mt12">Hindi mabasa ang makina</div><p class="p muted center mt8">Hindi alam ang lagay ng batch. Subukan ulit.</p>', actions: () => U.btn(ic('refresh', 20) + 'Retry', ':SB17') + U.btn('Back', ':03', 'secondary') };
   SC.SB37 = {
     name: 'SB37_Nire-refresh mula sa makina', bar: { brand: true }, nav: 'dash', back: null, transient: true,
-    body: () => '<div style="height:120px"></div><div class="center"><div class="spinner" style="margin:0 auto"></div></div><div class="h2 center mt16">Nire-refresh…</div><p class="p muted center mt8">Kinukuha ang pinakabago mula sa ' + S().machineId + '.</p>',
+    body: () => '<div style="height:120px"></div><div class="center"><div class="spinner" style="margin:0 auto"></div></div><div class="h2 center mt16">Nire-refresh…</div>',
     after: [1600, () => go(SB.homeId())]
   };
 
@@ -225,11 +218,11 @@
     after: [1300, () => { const s = S(); if (s.histOffline || !s.connected) { s.histOffline = false; window.save(); return go('SB47', { replace: true }); } go(s.noHistory || !s.history.length ? 'ST_WALANG_REKORD' : 'SB10', { replace: true }); }]
   };
   SC.SB47 = { name: 'SB47_Rekord – offline', bar: { title: 'Rekord', back: () => go(SB.homeId()) }, nav: 'rekord', back: () => go(SB.homeId()), body: () => U.hero('wifi-off', {}) + '<div class="h2 center mt12">Hindi makuha ang rekord</div><p class="p muted center mt8">Kumonekta sa makina.</p><div class="mt16">' + U.btn('Connect', ':03') + '</div>' };
-  SC.SB10 = { name: 'SB10_Rekord – shared', bar: { title: 'Rekord', back: () => go(SB.homeId()) }, nav: 'rekord', back: () => go(SB.homeId()), body: () => '<div class="small muted">Pareho ang rekord sa lahat ng cellphone ng SUBAD.</div><div class="stack mt8" style="gap:8px">' + S().history.map(U.recCard).join('') + '</div>' };
+  SC.SB10 = { name: 'SB10_Rekord – shared', bar: { title: 'Rekord', back: () => go(SB.homeId()) }, nav: 'rekord', back: () => go(SB.homeId()), body: () => '<div class="stack" style="gap:8px">' + S().history.map(U.recCard).join('') + '</div>' };
   SC.SB52 = {
     name: 'SB52_Rekord – inihintong batch', bar: { title: 'Buod', back: () => go(S().scenario === 'shared' ? 'SB10' : '25') }, nav: 'rekord', back: () => go(S().scenario === 'shared' ? 'SB10' : '25'),
     body: () => {
-      const r = S().history.find((x) => x.id === S().viewRec && x.status !== 'done') || S().history.find((x) => x.status !== 'done') || { fish: 'Galunggong', date: '8 Nobyembre 2026', initial: 26.4, final: 21.8, target: 17.2, hours: 4.08, mode: 'Electric', starter: 'Mang Jun', temp: 68, stopAt: .645, stoppedBy: other() };
+      const r = S().history.find((x) => x.id === S().viewRec && x.status !== 'done') || S().history.find((x) => x.status !== 'done') || { fish: 'Galunggong', date: '8 Nobyembre 2026', initial: 26.4, final: 21.8, target: 12.2, hours: 4.08, mode: 'Electric', starter: 'Mang Jun', temp: 55, stopAt: .645, stoppedBy: other() };
       return '<div class="row" style="justify-content:space-between"><div><div class="h2">' + U.fishName(r.fish) + '</div><div class="small muted mt4">' + r.date + '</div></div>' + U.chip(U.supplyIcon(r.mode), U.modeLabel(r.mode), 'blue') + '</div>' +
         '<div class="card mt12"><div class="h1">' + H.kg(r.initial) + ' → ' + H.kg(r.final) + ' kg</div><div class="kv mt8"><span class="muted">Oras</span><b>' + H.dur(r.hours) + '</b></div><div class="kv"><span class="muted">Average na temp</span><b>' + r.temp + '°C</b></div><div class="kv"><span class="muted">Inihinto ni</span><b>' + (r.stoppedBy || other()) + '</b></div>' + (r.reason ? '<div class="kv"><span class="muted">Dahilan</span><b>' + r.reason + '</b></div>' : '') + '<div class="mt8"><span class="tag-danger">Hindi naabot ang ' + H.kg(r.target) + ' kg</span></div></div>' +
         '<div class="card mt8"><div class="h3">Timbang (kg)</div><div class="mt8">' + U.graph({ initial: r.initial, target: r.target, dur: r.hours / (r.stopAt || .6), h: r.hours, stopAt: r.stopAt || .6, xlabels: [0, '1 oras', '2 oras', H.dur(r.hours)] }) + '</div></div>';
@@ -269,43 +262,43 @@
   /* ---------- Facilitator triggers for the other phone ---------- */
   Object.assign(FAC, {
     oLock: () => {
-      const s = S(); if (isOn() || s.waiting) return toast('May batch o isda pa sa makina', 'info');
-      if (s.lock && s.lock.by === 'me') return toast('Ikaw ang may hawak ng kandado', 'info');
+      const s = S(); if (isOn() || s.waiting) return toast('A batch or fish is still in the machine', 'info');
+      if (s.lock && s.lock.by === 'me') return toast('This phone holds the setup lock', 'info');
       s.lock = { by: 'other', at: Date.now() }; window.save();
       notify({ icon: 'lock', tone: 'warning', title: 'Nag-aayos si ' + other(), desc: 'Maghintay muna bago magsimula ng batch.', go: 'SB21', cta: 'View' });
       if (/^SB(01|12|53|54|21|22)$/.test(window.curScreen())) go(SB.homeId(), { replace: true });
     },
-    oLockEnd: () => { const s = S(); if (!s.lock || s.lock.by !== 'other') return toast('Walang kandado si ' + other(), 'info'); s.lock = null; window.save(); notify({ icon: 'lock-open', tone: 'info', title: 'Natapos ang oras ng pag-aayos', desc: 'Libre na ulit ang makina.', go: 'SB12', cta: 'View' }); if (/^SB(21|01|19)$/.test(window.curScreen())) go('SB12', { replace: true }); },
+    oLockEnd: () => { const s = S(); if (!s.lock || s.lock.by !== 'other') return toast(other() + ' has no setup lock', 'info'); s.lock = null; window.save(); notify({ icon: 'lock-open', tone: 'info', title: 'Natapos ang oras ng pag-aayos', desc: 'Libre na ulit ang makina.', go: 'SB12', cta: 'View' }); if (/^SB(21|01|19)$/.test(window.curScreen())) go('SB12', { replace: true }); },
     oStart: (fromRace) => {
-      const s = S(); if (isOn()) return toast('May batch na tumatakbo', 'info');
-      if (s.waiting) return toast('Alisin muna ang isda', 'info');
+      const s = S(); if (isOn()) return toast('A batch is already running', 'info');
+      if (s.waiting) return toast('Remove the fish first', 'info');
       const iWasSetting = s.lock && s.lock.by === 'me';
-      const keepForm = s.form; s.form = { fish: 'Galunggong', target: 17.2, temp: 68 };
+      const keepForm = s.form; s.form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT };
       H.startBatch(other()); s.form = keepForm; s.lock = null; s.setupStep = null; window.save();
       if (iWasSetting || fromRace === true) return go('SB35');
       if (/^SB(01|12|21|53|54)$/.test(window.curScreen())) go(SB.homeId(), { replace: true });
     },
     oStop: () => {
-      if (!isOn()) return toast('Walang batch na tumatakbo', 'info');
+      if (!isOn()) return toast('No batch running', 'info');
       const rec = H.stopBatch(other(), 'Inihinto ni ' + other()); S().waiting = { kind: 'stopped', rec: rec }; window.save();
       notify({ icon: 'pause', tone: 'warning', title: 'Inihinto ni ' + other(), desc: U.fishName(rec.fish) + ' – huminto sa ' + H.kg(rec.final) + ' kg. Alisin ang isda.', go: 'SB08', cta: 'View' });
       if (/^SB(19|20|05|13|04)$|^1[58]|^2[0-3]$|^15A$/.test(window.curScreen())) go('SB08');
     },
-    oRemoved: () => { const s = S(); if (!s.waiting) return toast('Walang aalisin', 'info'); s.waiting = null; s.cooling = false; window.save(); notify({ icon: 'circle-check', tone: 'good', title: 'Handa na ang makina', desc: 'Inalis ni ' + other() + ' ang isda.', go: 'SB53', cta: 'View' }); if (/^SB(07|08|23|24|38|39|40|55)$/.test(window.curScreen())) go('SB53'); },
+    oRemoved: () => { const s = S(); if (!s.waiting) return toast('Nothing to remove', 'info'); s.waiting = null; s.cooling = false; window.save(); notify({ icon: 'circle-check', tone: 'good', title: 'Handa na ang makina', desc: 'Inalis ni ' + other() + ' ang isda.', go: 'SB53', cta: 'View' }); if (/^SB(07|08|23|24|38|39|40|55)$/.test(window.curScreen())) go('SB53'); },
     oBio: () => {
-      const s = S(); if (!isOn() || s.power !== 'none') return toast('Gamitin habang walang kuryente at may batch', 'info');
+      const s = S(); if (!isOn() || s.power !== 'none') return toast('Use during an outage with a batch running', 'info');
       s.otherDecision = 'bio'; window.save();
       if (window.curScreen() === '18') return openOverlay('SB43');
       notify({ icon: 'flame', tone: 'warning', title: 'Sumagot si ' + other(), desc: 'Ituloy gamit ang biomass. Kumpirmahin ang ayos.', go: 'SB42', cta: 'View' }); go('SB42');
     },
     oItigil: () => {
-      const s = S(); if (!isOn() || s.power !== 'none') return toast('Gamitin habang walang kuryente at may batch', 'info');
+      const s = S(); if (!isOn() || s.power !== 'none') return toast('Use during an outage with a batch running', 'info');
       const rec = H.stopBatch(other(), 'Nawalan ng kuryente'); s.waiting = { kind: 'stopped', rec: rec }; s.otherDecision = 'stop'; window.save();
       if (window.curScreen() === '18') { go('SB44'); return openOverlay('SB45'); }
       notify({ icon: 'pause', tone: 'warning', title: 'Sumagot si ' + other(), desc: 'Inihinto ang pagpapatuyo. Naka-save sa Rekord.', go: 'SB44', cta: 'View' }); go('SB44');
     },
-    oRace: () => { const s = S(); if (s.lock && s.lock.by === 'me') { s.raceBatchNext = true; window.save(); return toast('Mauuna si ' + other() + ' pag nag-confirm ka', 'info'); } s.raceNext = true; window.save(); toast('Kukunin ni ' + other() + ' ang kandado sa susunod mong New Batch', 'info'); },
-    myTimeout: () => { const s = S(); if (!s.lock || s.lock.by !== 'me') return toast('Wala sa iyo ang kandado', 'info'); s.lock = null; s.setupStep = null; window.save(); go('SB32'); },
+    oRace: () => { const s = S(); if (s.lock && s.lock.by === 'me') { s.raceBatchNext = true; window.save(); return toast(other() + ' will start first when you confirm', 'info'); } s.raceNext = true; window.save(); toast(other() + ' will take the lock on your next New Batch', 'info'); },
+    myTimeout: () => { const s = S(); if (!s.lock || s.lock.by !== 'me') return toast('This phone does not hold the lock', 'info'); s.lock = null; s.setupStep = null; window.save(); go('SB32'); },
     syncFail: () => { S().syncFailNext = true; window.save(); go('SB17'); },
     reconnect: () => go('SB37'),
     histOff: () => { S().histOffline = true; window.save(); go('SB46'); }

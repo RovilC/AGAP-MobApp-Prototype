@@ -39,15 +39,17 @@
   U.tempState = () => {
     const r = MC.reading();
     if (!r.ok) return { cls: 'danger', icon: 'circle-alert', label: 'Walang reading' };
-    if (r.limit) return { cls: 'danger', icon: 'thermometer', label: 'Max · heater off' };
-    if (r.warn) return { cls: 'warn', icon: 'thermometer', label: 'Malapit sa max' };
+    if (r.hw) return { cls: 'danger', icon: 'shield-alert', label: '80°C cutoff' };
+    if (r.limit) return { cls: 'danger', icon: 'thermometer', label: '75°C · heater off' };
+    if (r.warn) return { cls: 'warn', icon: 'thermometer', label: 'Mataas (70°C+)' };
     return { cls: 'ok', icon: 'circle-check', label: 'Normal' };
   };
   U.tempAlert = () => {
     const r = MC.reading();
     if (!r.ok) return '<div class="mt8">' + U.banner('danger', 'circle-alert', r.err, 'Naka-off ang heater hanggang bumalik ang reading.', MC.online() ? null : ':CONN') + '</div>';
-    if (r.limit) return '<div class="mt8">' + U.banner('danger', 'thermometer', 'Naabot ang max temperature', 'Naka-off ang heater. Bubukas ulit pag bumaba sa 75°C.') + '</div>';
-    if (r.warn) return '<div class="mt8">' + U.banner('warn', 'thermometer', 'Malapit na sa max temperature', r.v + '°C ngayon. Max ay 80°C.') + '</div>';
+    if (r.hw) return '<div class="mt8">' + U.banner('danger', 'shield-alert', 'Hardware cutoff 80°C', 'Pinutol ng thermal switch ang heater. Suriin ang makina at i-reset nang manu-mano.') + '</div>';
+    if (r.limit) return '<div class="mt8">' + U.banner('danger', 'thermometer', 'Pinatay ang heater (75°C)', 'Bubukas ulit pag bumaba sa 65°C.') + '</div>';
+    if (r.warn) return '<div class="mt8">' + U.banner('warn', 'thermometer', 'Mataas ang temperature', r.v + '°C ngayon. Operating range ay 45–65°C.') + '</div>';
     return '';
   };
   U.tempCard = () => {
@@ -56,7 +58,7 @@
     return '<div class="card mt8 tempcard ' + st.cls + '"><div class="row" style="justify-content:space-between"><b style="color:var(--navy)">Temperature ng chamber</b>' + U.chip(st.icon, st.label, st.cls) + '</div>' +
       '<div class="row mt8" style="align-items:flex-end;gap:10px"><span class="huge">' + (r.ok ? r.v : '—') + '<span style="font-size:1.25rem">°C</span></span><span class="small muted" style="padding-bottom:6px">max 80°C</span><span class="spacer"></span>' +
       (r.ok ? '<span class="small" style="padding-bottom:6px;font-weight:700;color:' + (r.heater ? 'var(--danger)' : 'var(--text2)') + '">' + ic('flame', 16) + ' Heater ' + (r.heater ? 'on' : 'off') + '</span>' : '') + '</div>' +
-      (r.ok ? '<div class="mt8 tbar"><i style="width:' + Math.min(100, Math.max(0, (r.raw - 20) / 60 * 100)) + '%"></i><em style="left:' + ((75 - 20) / 60 * 100) + '%"></em></div>' : '<div class="small dangerc mt4" style="font-weight:600">' + r.err + '</div>') +
+      (r.ok ? '<div class="mt8 tbar"><i style="width:' + Math.min(100, Math.max(0, (r.raw - 20) / 60 * 100)) + '%"></i><em style="left:' + ((70 - 20) / 60 * 100) + '%"></em></div>' : '<div class="small dangerc mt4" style="font-weight:600">' + r.err + '</div>') +
       '<div class="tiny muted mt8">' + ic(MC.live() ? 'activity' : 'info', 12) + ' ' + src + '</div></div>';
   };
 
@@ -69,7 +71,7 @@
     if (!running) h += '<div class="card mt8"><div class="row" style="justify-content:space-between"><b style="color:var(--navy)">Handa na ba ang makina?</b>' + (U.ready() ? U.chip('circle-check', 'Handa', 'ok') : U.chip('circle-alert', 'Hindi pa handa', 'danger')) + '</div><div class="mt8">' +
       row(m.door === 'closed', 'Pinto', m.door === 'closed' ? 'Sarado' : 'Bukas') + row(!!m.trays, 'Tray', m.trays ? 'Pantay' : 'Tingnan') + row(r.ok, 'Temp sensor', r.ok ? 'OK' : 'Error') +
       '</div>' + (m.door !== 'closed' ? '<div class="mt8">' + U.btn('Door closed', 'doorFix', 'tint') + '</div>' : '') + '</div>';
-    const hrs = Math.max(0, s.battery / 100 * 10), grid = s.power === 'grid';
+    const B = LIMITS.BATTERY, hrs = Math.max(0, (s.battery - 20) / 80 * B.hoursFull), grid = s.power === 'grid';
     h += '<div class="card mt8"><div class="row" style="justify-content:space-between"><b style="color:var(--navy)">Baterya (backup)</b>' + U.chip(grid ? 'plug' : 'battery-low', grid ? 'Nagcha-charge' : 'Baterya ang gamit', grid ? 'ok' : 'warn') + '</div>' +
       '<div class="row mt8" style="gap:12px"><span class="' + (s.battery <= s.settings.batWarn ? 'dangerc' : 'blue') + '">' + ic(s.battery <= s.settings.batWarn ? 'battery-low' : 'battery', 30) + '</span><div class="grow"><div class="h2">' + Math.round(s.battery) + '%</div><div class="small muted">~' + (Math.round(hrs * 2) / 2) + ' oras na monitoring kung walang kuryente</div></div></div><div class="mt8">' + U.bar(s.battery) + '</div></div>';
     if (!running) {
@@ -95,20 +97,24 @@
 
   /* ================= Demo picker (before 00) ================= */
   SC.MODE = {
-    name: '— Pumili ng demo (bago ang 00)', light: true,
+    name: '— Choose demo (before 00)', light: true,
     raw: () => '<div class="view modepick" style="position:absolute;inset:0;display:flex;flex-direction:column">' +
       '<div class="statusbar light"><span>Demo</span><span></span></div>' +
       '<div style="flex:1;overflow:auto;padding:24px 20px;display:flex;flex-direction:column;gap:16px">' +
       '<div class="center"><img src="assets/img/logo-192.png" alt="AGAP" style="width:96px;height:96px;border-radius:50%;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)" data-logo></div>' +
-      '<div class="center" style="font-size:2rem;font-weight:800">AGAP</div><div class="center" style="opacity:.9;margin-top:-8px">Pumili ng demo</div>' +
-      '<button class="opt" data-act="pickMode" data-arg="orig"><span class="pic">' + ic('smartphone', 26) + '</span><span><b class="h3" style="display:block">Orihinal na daloy</b><span class="p muted small">Isang cellphone, isang makina.</span></span></button>' +
-      '<button class="opt" data-act="pickMode" data-arg="shared"><span class="pic">' + ic('users', 26) + '</span><span><b class="h3" style="display:block">Shared Batch</b><span class="p muted small">Maraming cellphone, iisang makina.</span></span></button>' +
-      '<div class="small" style="opacity:.85;line-height:1.5">Facilitator: pindutin nang matagal ang logo para sa control panel, o buksan ang <b>controller.html</b> sa ibang device at ilagay ang:</div>' +
-      '<div id="modeRemote" class="center" style="background:rgba(255,255,255,.14);border-radius:12px;padding:10px">' + (window.REMOTE ? window.remoteLine() : 'Remote: hindi available') + '</div>' +
+      '<div class="center" style="font-size:2rem;font-weight:800">AGAP</div><div class="center" style="opacity:.9;margin-top:-8px">Choose a demo</div>' +
+      '<button class="opt" data-act="pickMode" data-arg="orig"><span class="pic">' + ic('smartphone', 26) + '</span><span><b class="h3" style="display:block">Single phone</b><span class="p muted small">One phone, one machine.</span></span></button>' +
+      '<button class="opt" data-act="pickPair"><span class="pic">' + ic('users', 26) + '</span><span><b class="h3" style="display:block">Shared Batch</b><span class="p muted small">Two phones share one machine.</span></span></button>' +
+      '<div class="small" style="opacity:.85;line-height:1.5">Facilitator: long-press the logo for the control panel, or open <b>controller.html</b> on another device and enter:</div>' +
+      '<div id="modeRemote" class="center" style="background:rgba(255,255,255,.14);border-radius:12px;padding:10px">' + (window.REMOTE ? window.remoteLine() : 'Remote: not available') + '</div>' +
       '</div><div class="androidnav light"><button></button><button></button><button></button></div></div>'
   };
+  ACT.pickPair = () => { if (window.PAIR) window.PAIR.leave(); go('PAIR'); };
   ACT.pickMode = (m) => {
+    if (m === 'orig' && window.PAIR && window.PAIR.role) window.PAIR.leave();
     const keep = { settings: S().settings, speed: S().speed, source: S().source, accounts: S().accounts };
+    const seed = window.__fresh(m).accounts || [];
+    seed.forEach((a) => { if (!keep.accounts.some((x) => x.username.toLowerCase() === a.username.toLowerCase())) keep.accounts.push(a); });
     const fresh = JSON.parse(JSON.stringify(window.__fresh(m)));
     Object.keys(window.S).forEach((k) => delete window.S[k]);
     Object.assign(window.S, fresh, keep); save();
@@ -235,9 +241,9 @@
         '<div class="h2 center mt12">Hanapin ang makina</div><div class="p muted center mt8">' + (bt ? 'Naka-on ang Bluetooth · lumapit sa makina' : 'Naka-on ang Wi-Fi · may internet') + '</div>' +
         (s.scanDone ? '<div class="card mt16 tap listrow" data-act="pickMachine" style="padding:16px;' + (s.selectedMachine ? 'border-color:var(--blue);background:var(--pale)' : '') + '"><span class="blue">' + ic(bt ? 'bluetooth' : 'wifi', 30) + '</span><span class="grow"><b class="h3" style="color:var(--text)">' + s.machineId + '</b><div class="tiny ' + (seen ? 'okc' : 'muted') + '">' + (s.samahan || 'SUBAD') + ' · ' + status + '</div></span><span class="blue">' + ic(s.selectedMachine ? 'circle-check' : 'circle', 26) + '</span></div>'
           : '<div class="card mt16 listrow" style="padding:16px"><span class="spinner s"></span><span class="grow muted">Naghahanap ng makina…</span></div>') +
-        (!bt ? '<div class="tiny muted center mt12">Kung walang Wi-Fi, gamitin ang Bluetooth.</div>' : '');
+        '';
     },
-    actions: () => U.btn('CONNECT', 'connectGo', 'primary', S().scanDone && S().selectedMachine ? '' : 'disabled') + '<div class="center muted small">Piliin ang inyong makina.</div>'
+    actions: () => U.btn('CONNECT', 'connectGo', 'primary', S().scanDone && S().selectedMachine ? '' : 'disabled')
   };
   ACT.pickMachine = () => { S().selectedMachine = !S().selectedMachine; save(); rerender(); };
   ACT.connectGo = () => { if (!S().selectedMachine) return; go('CONN'); };
@@ -250,22 +256,35 @@
       const s = S(); s.connected = false; save();
       const t0 = (SC.CONN._t0 = Date.now()); MC.send({ cmd: 'ping' });
       clearInterval(SC.CONN._iv);
+      SC.CONN._steps = '';
       SC.CONN._iv = setInterval(() => {
         if (window.curScreen() !== 'CONN') return clearInterval(SC.CONN._iv);
         const el = Date.now() - t0;
         // Always connects: waits briefly for live data, otherwise continues with the simulated reading.
-        const done = MC.live() ? el > 1200 : el > 2400;
-        if (done) { clearInterval(SC.CONN._iv); s.connected = true; save(); go(H.homeId(), { replace: true }); return; }
-        rerender();
-      }, 300);
+        const done = el > SC.CONN._dur();
+        if (done) { clearInterval(SC.CONN._iv); SC.CONN._paint(100); setTimeout(() => { if (window.curScreen() !== 'CONN') return; s.connected = true; save(); go(H.homeId(), { replace: true }); }, 250); return; }
+        const st = SC.CONN._state(el);
+        if (st.key !== SC.CONN._steps) { SC.CONN._steps = st.key; rerender(); }
+        SC.CONN._paint(SC.CONN._pct(el));
+      }, 100);
     },
     leave: () => clearInterval(SC.CONN._iv),
+    // progress ring: 0–100% over the three checks (Internet → Makina → Temperature sensor)
+    _dur: () => (MC.live() ? 1200 : 2400),
+    _state: (el) => { const relay = el > 500, mach = el > 1100, sens = relay && mach && MC.reading().ok && el > SC.CONN._dur() * 0.8; return { relay, mach, sens, key: '' + relay + mach + sens }; },
+    _pct: (el) => Math.min(99, Math.round(el / SC.CONN._dur() * 100)),
+    _paint: (pct) => {
+      const c = document.getElementById('connArc'), t = document.getElementById('connPct'); if (!c || !t) return;
+      c.style.strokeDashoffset = String(SC.CONN._C * (1 - pct / 100)); t.textContent = pct + '%';
+    },
+    _C: 2 * Math.PI * 40,
     body: () => {
-      const el = Date.now() - (SC.CONN._t0 || Date.now()), relay = el > 500, mach = el > 1100;
+      const el = Date.now() - (SC.CONN._t0 || Date.now()), st = SC.CONN._state(el), pct = SC.CONN._pct(el), C = SC.CONN._C;
       const step = (ok, label) => '<div class="listrow" style="min-height:40px">' + (ok ? '<span class="okc">' + ic('circle-check', 22) + '</span>' : '<span class="spinner s"></span>') + '<span class="grow">' + label + '</span></div>';
-      return '<div style="height:70px"></div><div class="center"><div class="spinner" style="margin:0 auto;width:72px;height:72px"></div></div>' +
+      const relay = st.relay, mach = st.mach;
+      return '<div style="height:70px"></div><div class="center"><div class="ring-prog"><svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true"><circle cx="48" cy="48" r="40" class="ring-bg"/><circle id="connArc" cx="48" cy="48" r="40" class="ring-fg" style="stroke-dasharray:' + C + ';stroke-dashoffset:' + (C * (1 - pct / 100)) + '"/></svg><b id="connPct">' + pct + '%</b></div></div>' +
         '<div class="h1 center mt24">Kumokonekta…</div><p class="p muted center mt8">' + S().machineId + '</p>' +
-        '<div class="card mt24">' + step(relay, 'Internet') + step(relay && mach, 'Makina') + step(relay && mach && MC.reading().ok, 'Temperature sensor') + '</div>';
+        '<div class="card mt24">' + step(relay, 'Internet') + step(relay && mach, 'Makina') + step(st.sens, 'Temperature sensor') + '</div>';
     }
   };
   SC.CONN_FAIL = {
@@ -364,7 +383,7 @@
   SC.S11c = Object.assign({ name: 'S11_Ihanda – binabasa ang timbang', transient: true, body: () => prepView(2), actions: () => U.btn('Continue', 'noop', 'primary', 'disabled'), after: [1600, () => { if (S().power === 'none') return go('ST_KULANG_KURYENTE'); go('S11d', { replace: true }); }] }, prepBase);
   SC.S11d = Object.assign({ name: 'S11_Ihanda – handa na', body: () => prepView(3), actions: () => U.btn('Continue', 'prepDone') }, prepBase);
   SC.S11e = Object.assign({ name: 'S11_Ihanda – error', body: () => prepView(9), actions: () => U.btn('Try again', ':S11c') }, prepBase);
-  ACT.prepDone = () => { S().form = { fish: 'Galunggong', target: 17.2, temp: 68 }; save(); go('11'); };
+  ACT.prepDone = () => { S().form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT }; save(); go('11'); };
   SC.ST_KULANG_KURYENTE = {
     name: 'State_Kulang ang kuryente', bar: { title: 'Suplay ng kuryente', back: () => go(H.homeId()) }, back: () => go(H.homeId()),
     body: () => U.hero('plug-zap', {}) + '<div class="mt12">' + U.chip('triangle-alert', 'Mahina ang suplay', 'warn') + '</div><div class="h1 mt12">Kulang ang kuryente</div>' +
@@ -376,15 +395,15 @@
 
   /* ================= 11 New batch ================= */
   function fishTile(name, label) { const on = (S().form || {}).fish === name; return '<button class="card tap" data-act="pickFish" data-arg="' + name + '" style="flex:1;min-width:0;padding:12px 4px;height:88px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;' + (on ? 'border-color:var(--blue);background:var(--pale)' : '') + '"><span class="blue">' + ic('fish', 32) + '</span><b class="small" style="color:var(--navy)">' + (label || name) + '</b>' + (on ? '<span class="blue" style="position:absolute;right:8px;top:6px">' + ic('check', 14, '', 3) + '</span>' : '') + '</button>'; }
-  U.valid = (f) => ({ t: f.target > 0 && f.target < 26.4, c: f.temp >= 40 && f.temp <= 80 });
+  U.valid = (f) => ({ t: f.target > 0 && f.target < 26.4, c: f.temp >= LIMITS.SET_MIN && f.temp <= LIMITS.SET_MAX });
   function formView(showErr) {
-    const f = S().form || (S().form = { fish: 'Galunggong', target: 17.2, temp: 68 });
+    const f = S().form || (S().form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT });
     const v = U.valid(f), errT = showErr && !v.t, errC = showErr && !v.c;
-    return '<div class="card soft" style="padding:10px 12px"><div class="tiny muted">Unang timbang</div><div class="p" style="font-weight:700;color:var(--navy);margin-top:4px">26.4 kg · ' + (S().power === 'none' ? 'Battery' : 'Electric') + '</div></div>' +
+    return '<div class="card soft" style="padding:10px 12px"><div class="tiny muted">Unang timbang</div><div class="p" style="font-weight:700;color:var(--navy);margin-top:4px">26.4 kg · ' + (S().power === 'none' ? 'Baterya' : 'Kuryente') + '</div></div>' +
       (showErr ? '<div class="mt12">' + U.banner('danger', 'circle-alert', 'Tingnan ang mga value', '') + '</div>' : '') +
       '<div class="h3 mt16">Isda</div><div class="row mt8" style="gap:8px">' + fishTile('Galunggong') + fishTile('Dilis') + fishTile('Iba pa') + '</div>' +
       '<div class="field mt16"><label>Target na timbang</label><div class="input ' + (errT ? 'error' : '') + '" data-act="editField" data-arg="target"><span style="flex:1">' + f.target + '</span><span class="unit">kg</span></div>' + (errT ? '<div class="err">Dapat mas mababa sa 26.4 kg</div>' : '<div class="hint">Mas mababa sa 26.4 kg</div>') + '</div>' +
-      '<div class="field mt16"><label>Temperature</label><div class="input ' + (errC ? 'error' : '') + '" data-act="editField" data-arg="temp"><span style="flex:1">' + f.temp + '</span><span class="unit">°C</span></div>' + (errC ? '<div class="err">Dapat 40–80°C</div>' : '<div class="hint">40–80°C · mungkahi 70°C · max 80°C</div>') + '</div>' +
+      '<div class="field mt16"><label>Temperature</label><div class="input ' + (errC ? 'error' : '') + '" data-act="editField" data-arg="temp"><span style="flex:1">' + f.temp + '</span><span class="unit">°C</span></div>' + (errC ? '<div class="err">Dapat 45–65°C</div>' : '<div class="hint">45–65°C · mungkahi 55°C · max 80°C</div>') + '</div>' +
       '<div class="card soft mt16 listrow" style="padding:8px 12px"><span class="blue">' + ic('shield-check', 24) + '</span><span class="grow small">Isara ang pinto. Ipantay ang mga tray.</span></div>';
   }
   SC['11'] = {
@@ -403,9 +422,9 @@
       bar: { title: isT ? 'Target na timbang' : 'Temperature', back: () => go((S().kp || {}).from || '11') }, back: () => go((S().kp || {}).from || '11'),
       body: () => {
         const kp = S().kp || { val: '' }; const n = parseFloat(kp.val);
-        const bad = kp.val !== '' && kp.tried && (isT ? !(n > 0 && n < 26.4) : !(n >= 40 && n <= 80));
+        const bad = kp.val !== '' && kp.tried && (isT ? !(n > 0 && n < 26.4) : !(n >= LIMITS.SET_MIN && n <= LIMITS.SET_MAX));
         return '<div class="field"><label>' + (isT ? 'Target na timbang' : 'Temperature') + '</label><div class="input focus ' + (bad ? 'error' : '') + '"><span style="flex:1;font-size:1.125rem">' + (kp.val ? kp.val : '<span class="ph">0</span>') + '<span class="caret"></span></span><span class="unit">' + (isT ? 'kg' : '°C') + '</span></div>' +
-          (bad ? '<div class="err">' + (isT ? 'Dapat mas mababa sa 26.4 kg' : 'Dapat 40–80°C') + '</div>' : '<div class="hint" style="font-size:.875rem">' + (isT ? 'Mas mababa sa 26.4 kg' : '40–80°C') + '</div>') + '</div>' +
+          (bad ? '<div class="err">' + (isT ? 'Dapat mas mababa sa 26.4 kg' : 'Dapat 45–65°C') + '</div>' : '<div class="hint" style="font-size:.875rem">' + (isT ? 'Mas mababa sa 26.4 kg' : '45–65°C') + '</div>') + '</div>' +
           '<button class="blue" style="font-weight:700;margin-top:20px" data-act="kpCancel">Cancel</button>';
       },
       mounted: () => { const v = document.querySelector('#screen .view'); const kp = document.createElement('div'); kp.className = 'keypad b'; kp.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button data-act="kpKey" data-arg="' + n + '">' + n + '</button>').join('') + '<button data-act="kpKey" data-arg=".">.</button><button data-act="kpKey" data-arg="0">0</button><button class="txt" data-act="kpDel">Delete</button>'; v.insertBefore(kp, v.querySelector('.actions')); },
@@ -419,7 +438,7 @@
   ACT.kpSave = () => {
     const kp = S().kp; const n = parseFloat(kp.val); const isT = kp.field === 'target';
     if (kp.val === '') return go(kp.from || '11');
-    if (isT ? !(n > 0 && n < 26.4) : !(n >= 40 && n <= 80)) { kp.tried = true; save(); rerender(); return; }
+    if (isT ? !(n > 0 && n < 26.4) : !(n >= LIMITS.SET_MIN && n <= LIMITS.SET_MAX)) { kp.tried = true; save(); rerender(); return; }
     S().form[kp.field] = n; save();
     const v = U.valid(S().form); go(kp.from === 'S10' && !(v.t && v.c) ? 'S10' : '11');
   };
@@ -429,8 +448,14 @@
     name: 'S09_Kumpirmahin', bar: { title: 'Kumpirmahin', back: '11' }, back: '11',
     keys: { F: () => { S().failStart = true; save(); toast('Papalya ang susunod na start', 'info'); } },
     body: () => {
-      const f = S().form; const row = (icon, l, v) => '<div class="card listrow" style="padding:8px 12px"><span class="blue">' + ic(icon, 22) + '</span><span class="grow muted">' + l + '</span><b style="color:var(--navy)">' + v + '</b></div>';
-      return '<div class="stack" style="gap:8px">' + row('fish', 'Isda', U.fishName(f.fish)) + row('scale', 'Unang timbang', '26.4 kg') + row('scale', 'Target na timbang', f.target + ' kg') + row('thermometer', 'Temperature', f.temp + '°C') + row(S().power === 'none' ? 'battery' : 'plug', 'Pinagmulan ng init', S().power === 'none' ? 'Biomass' : 'Kuryente') + '</div>' +
+      // receipt: the values the user set are emphasized; machine-detected values follow a dashed line
+      const f = S().form;
+      const row = (l, v, key) => '<div class="rc-row' + (key ? ' key' : '') + '"><span>' + l + '</span><b>' + v + '</b></div>';
+      return '<div class="receipt">' +
+        row('Isda', U.fishName(f.fish)) + row('Target na timbang', f.target + ' kg', true) + row('Temperature', f.temp + '°C', true) +
+        '<div class="rc-cut"></div>' +
+        row('Unang timbang', '26.4 kg') + row('Pinagmulan ng init', S().power === 'none' ? 'Biomass' : 'Kuryente') +
+        '</div>' +
         (!MC.reading().ok ? '<div class="mt12">' + U.banner('danger', 'circle-alert', 'Walang temperature reading', 'Hindi bubukas ang heater hangga\'t sira ang sensor.') + '</div>' : '');
     },
     actions: () => U.btn('START DRYING', 'confirmStart') + U.btn('Edit', ':11', 'secondary')
@@ -620,7 +645,7 @@
     const bb = b(); if (!bb) return go(H.homeId());
     const kind = window.curScreen() === 'ALT_SOLAR' ? 'Solar' : 'Biomass';
     bb.mode = kind; bb.heat = 'on'; bb.bioStart = bb.h; bb.autoDropDone = false; bb.drop = 0; S().prep = null; save();
-    MC.send({ cmd: 'heat', on: false }); // electric coil stays off; the machine keeps monitoring
+    MC.send({ cmd: 'start', mode: kind === 'Solar' ? 'solar' : 'biomass', setpoint: (b() && b().temp) || LIMITS.SETPOINT }); // coils stay off (no grid); fans, exhaust and biomass protection run on the battery
     notify({ icon: kind === 'Solar' ? 'sun' : 'flame', tone: 'info', title: 'Naka-on ang ' + kind, desc: 'Tuloy ang pagpapatuyo. Aabisuhan ka kapag lumamig.', go: '21', cta: 'Monitor' });
     go('21');
   };
@@ -648,7 +673,7 @@
     body: () => U.hero('plug-zap', {}) + '<div class="mt12">' + U.chip('plug', 'May kuryente', 'ok') + '</div><div class="h1 mt12">Bumalik ang kuryente</div><p class="p mt8">Ibalik sa kuryente ang pag-init?</p>',
     actions: () => U.btn('YES, USE ELECTRIC', 'useGrid') + U.btn('Not yet', 'notYetGrid', 'secondary')
   };
-  ACT.useGrid = () => { const bb = b(); if (bb) { bb.mode = 'Electric'; bb.heat = 'on'; bb.drop = 0; MC.send({ cmd: 'start', setpoint: bb.temp }); } save(); toast('Kuryente na ulit ang gamit', 'plug'); go(bb ? H.monitorId() : H.homeId()); };
+  ACT.useGrid = () => { const bb = b(); if (bb) { bb.mode = 'Electric'; bb.heat = 'on'; bb.drop = 0; MC.send({ cmd: 'start', mode: 'electric', setpoint: bb.temp }); } save(); toast('Kuryente na ulit ang gamit', 'plug'); go(bb ? H.monitorId() : H.homeId()); };
   ACT.notYetGrid = () => go(H.monitorId());
 
   /* ================= 24 Done ================= */
@@ -764,7 +789,7 @@
   ACT.helpTemp = () => window.openOverlay('HELP_TEMP');
   const steps = (title, list) => '<div class="stack"><div class="h2">' + title + '</div>' + list.map((t, i) => '<div class="step"><span class="n" style="width:32px;height:32px;border-radius:16px;font-weight:800">' + (i + 1) + '</span><p class="p">' + t + '</p></div>').join('') + U.btn('Close', 'close', 'secondary') + '</div>';
   SC.HELP_POWER = { name: 'Tulong – walang kuryente', sheet: () => steps('Pag nawalan ng kuryente', ['Hihinto ang pag-init; tuloy ang monitoring gamit ang baterya.', 'Buksan ang abiso at piliin kung itutuloy o ihihinto.', 'Para ituloy, pumili ng solar o biomass at tapusin ang checklist.', 'Pagbalik ng kuryente, puwede kang bumalik sa kuryente.']) };
-  SC.HELP_TEMP = { name: 'Tulong – limit ng temperature', sheet: () => steps('Limit ng temperature', ['Binabasa ng makina ang temperature ng chamber kada segundo.', 'Sa 80°C, kusang pinapatay ng makina ang heater.', 'Puwedeng bumukas ulit ang heater pag bumaba sa 75°C.', 'Kapag sira ang sensor, naka-off ang heater.']) };
+  SC.HELP_TEMP = { name: 'Tulong – limit ng temperature', sheet: () => steps('Limit ng temperature', ['Binabasa ng makina ang temperature ng chamber kada segundo.', 'Normal na init: 45–65°C (mungkahi 55°C). Babala sa 70°C.', 'Sa 75°C, pinapatay ng Raspberry Pi ang lahat ng heater. Sa 80°C, puputulin ito ng thermal switch kahit walang software.', 'Puwedeng bumukas ulit ang heater pag bumaba sa 65°C.', 'Kapag sira ang sensor, naka-off ang heater.']) };
   SC['28'] = {
     name: '28_Gabay sa biomass at kaligtasan', bar: { title: 'Gabay sa biomass', back: '27' }, nav: 'more', back: '27',
     body: () => '<div class="stack" style="gap:12px">' + [['flame-kindling', 'Ihanda ang panggatong'], ['flame', 'Sindihan ang apoy'], ['box', 'Ikabit ang fire chamber']].map((x, i) => '<div class="step" style="align-items:center"><span class="n">' + ic(x[0], 28) + '</span><b style="color:var(--text)">' + (i + 1) + '. ' + x[1] + '</b></div>').join('') + '</div>' +

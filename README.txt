@@ -20,23 +20,25 @@ LANGUAGE
 FLOW
   Choose demo -> Log in -> "Kumonekta sa makina" (choose Wi-Fi or Bluetooth, select AGAP-001, tap CONNECT)
   -> "Kumokonekta…" (checks internet, machine and temperature sensor) -> Home.
-  This happens on every login, and it always connects. If the ESP32 is sending data the
+  This happens on every login, and it always connects. If the Raspberry Pi controller is sending data the
   temperature is live; if not, the app continues with a simulated reading labelled "SIMULATED"
   and switches to live by itself as soon as the machine's data arrives.
 
 CHAMBER TEMPERATURE (live)
-  The Home and Monitor screens show the real chamber temperature from the machine's SHT31 sensor.
-  Path: SHT31 -> ESP32 -> Wi-Fi/internet -> MQTT relay -> app (updates every 2 seconds).
-  - 75°C or more: yellow "near limit" warning + alert.
-  - 80°C: the ESP32 turns the heater OFF by itself (red alert). It turns back on below 75°C.
+  The Home and Monitor screens show the real chamber temperature from the machine's K-type sensor.
+  Path: K-type (MAX31855) -> Raspberry Pi 4 -> Wi-Fi AP / internet -> MQTT -> app (every 2 seconds).
+  - Normal range 45–65°C, default setpoint 55°C (above 60°C the fish case-hardens).
+  - 70°C or more: yellow warning + alert.
+  - 75°C: the Raspberry Pi turns all heaters OFF (red alert). Back on only below 65°C.
+  - 80°C: a hard-wired KSD301 thermal switch cuts the heater without any software (red alert, manual reset).
   - Sensor fault: the app shows the error and the machine keeps its heater off.
   - No live data for 10 s: the app says so and continues with the labelled simulated reading.
   Humidity and weight are still simulated in this prototype.
 
 TEMPERATURE SOURCE (facilitator only)
-  Live (default): real readings from the ESP32. Needs the firmware in /firmware flashed and online.
+  Live (default): real readings from the Raspberry Pi controller in /raspberry_pi.
   Simulated: for testing without a machine. Clearly labelled "SIMULATED (pang-test)" on screen.
-  "Simulate overheat" pushes the simulated chamber to 80°C to test the cutoff alerts.
+  "Simulate overheat" pushes the simulated chamber to 75°C to test the cutoff; "Hardware 80°C trip" tests the thermal-switch alert.
 
 ALERTS
   Unread critical = red, unread "needs attention" = yellow, unread info = blue.
@@ -48,12 +50,27 @@ FACILITATOR CONTROLS
   first screen. You can trigger power cuts, switch the temperature source, change the clock speed,
   jump to any screen, and act as "Ate Lita" in the Shared Batch demo.
 
+SHARED BATCH (two phones)
+  Both phones need internet (mobile data or Wi-Fi). No database: the phones talk through the same
+  public relay as the remote controller.
+  1. On both phones open the app and tap "Shared Batch".
+  2. Phone 1 taps Host and shows a 4-digit code. Phone 2 taps Join and types the code.
+  3. Tap Continue on both. Log in with different accounts: MangJun / 123456 and AteLita / 123456.
+  The Host phone runs the machine (drying clock, setup lock, batch, power, records). Whatever one phone
+  does (setting up, starting, stopping, answering a power outage, removing fish) appears on the other.
+  Power outages can be triggered from either phone's facilitator panel. To unlink: facilitator panel ->
+  "Unlink phones", or choose a demo again.
+
 DEMO MODES
-  Original flow – one phone, one machine.
-  Shared batch – several phones share one machine (setup lock, who started it, etc.).
+  Single phone – one phone, one machine (events from the facilitator panel).
+  Shared Batch – two real phones linked by a 4-digit code share one machine (see above).
 
 RESET
   Facilitator panel -> Reset demo (tap twice). Data is kept in the browser until reset.
 
 MACHINE FIRMWARE
-  See firmware/README.md.
+  See raspberry_pi/README.md (replaces the ESP32 firmware).
+
+DRYING DEFAULTS
+  26.4 kg salted galunggong -> target 12.2 kg (70% -> 35% moisture): 26.4 x 30 / 65.
+  Real-time drying estimate: 8 h electric (dilis 7 h). Battery: 12.8 V LiFePO4 120 Ah (~13 h backup).

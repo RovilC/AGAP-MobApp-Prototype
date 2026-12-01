@@ -1,0 +1,9 @@
+# --- append to /boot/firmware/config.txt ---
+dtparam=i2c_arm=on
+dtparam=spi=on
+# hardware PWM: GPIO18 (circulation fans) and GPIO13 (combustion blower)
+dtoverlay=pwm-2chan,pin=18,func=2,pin2=13,func2=4
+# DS3231 real-time clock on I2C (0x68)
+dtoverlay=i2c-rtc,ds3231
+# hardware watchdog
+dtparam=watchdog=on

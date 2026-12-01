@@ -16,8 +16,8 @@
       t: Date.now(), id: window.curScreen(), screen: scr.name || window.curScreen(), scenario: S.scenario,
       loggedIn: S.loggedIn, batch: b && b.active ? { fish: b.fish, pct: window.M.pct(b), mode: b.mode, status: window.M.status(b), elapsed: window.H.dur(b.h) } : null,
       power: S.power, battery: Math.round(S.battery), speed: S.speed, source: S.source,
-      chamber: (function () { const r = window.MC.reading(); return r.ok ? { v: r.v, heater: r.heater, limit: r.limit, warn: r.warn } : { err: r.err }; })(),
-      lock: S.lock ? (S.lock.by === 'me' ? 'ikaw' : S.otherName) : null, waiting: S.waiting ? S.waiting.kind : null
+      chamber: (function () { const r = window.MC.reading(); return r.ok ? { v: r.v, heater: r.heater, limit: r.limit, warn: r.warn, hw: !!r.hw } : { err: r.err }; })(),
+      lock: S.lock ? (S.lock.by === 'me' ? 'this phone' : S.otherName) : null, waiting: S.waiting ? S.waiting.kind : null
     });
   }
   function screensList() {
@@ -45,6 +45,6 @@
   });
   setInterval(() => { if (cli.ok) cli.publish(base + '/state', state()); }, 2000);
   R.client = cli;
-  /** Commands to the machine (ESP32). The machine enforces the 80°C limit itself. */
+  /** Commands to the machine (Raspberry Pi controller). The machine enforces the 75 °C software and 80 °C hardware limits itself. */
   R.sendMachine = (obj) => { if (cli.ok) cli.publish(mBase() + '/cmd', JSON.stringify(obj)); };
 })();

@@ -1,0 +1,21 @@
+[Unit]
+Description=AGAP fish-dryer controller (safety loop, sensors, MQTT)
+After=network-online.target mosquitto.service
+Wants=mosquitto.service
+
+[Service]
+Type=notify
+WorkingDirectory=/opt/agap/raspberry_pi
+ExecStart=/usr/bin/python3 -m agap_controller
+Restart=always
+RestartSec=2
+# The service pings systemd every loop; if it hangs for 10 s it is killed and restarted.
+# SSR pins have external pull-downs, so heaters are off while it restarts.
+WatchdogSec=10
+Environment=PYTHONUNBUFFERED=1
+# Load-cell calibration (see README → Calibrate the load cell)
+Environment=AGAP_HX_SCALE=21000
+Environment=AGAP_HX_OFFSET=0
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,280 @@
+/* AGAP prototype – link two real phones for the Shared Batch demo (no database).
+ *
+ * Phone A taps Host and shows a 4-digit code; phone B taps Join and enters it. Both talk through the same
+ * public MQTT relay as the remote controller. The HOST phone is the machine: it runs the drying clock and
+ * keeps the shared state (batch, setup lock, fish waiting, power, battery, records). It publishes that state
+ * whenever it changes. The GUEST phone shows the host's state and sends its own changes as patches; the host
+ * accepts or rejects them (e.g. a setup lock already taken) and publishes the result to both.
+ * Each phone keeps its own login, screens and notifications. Events caused by the other phone are turned into
+ * the same notifications and screens the facilitator "Ate Lita" buttons produce in a one-phone demo.
+ */
+(function () {
+  'use strict';
+  const SC = window.SCREENS, ACT = window.ACT, H = window.H, U = window.U, M = window.M;
+  const S = () => window.S;
+  const KEY = 'agap-pair', DEVKEY = 'agap-dev';
+  const SHARED = ['batch', 'lock', 'waiting', 'history', 'power', 'battery', 'speed', 'cooling'];
+  const VOLATILE = ['tSum', 'tN', 'notified', 'batNotified'];   // per-phone bookkeeping inside a batch
+
+  let dev; try { dev = localStorage.getItem(DEVKEY); } catch (e) { }
+  if (!dev) { dev = Math.random().toString(36).slice(2, 8); try { localStorage.setItem(DEVKEY, dev); } catch (e) { } }
+
+  const P = (window.PAIR = { role: null, code: null, dev: dev, partner: null, online: false, seq: 0, pid: 0, ack: 0, pending: {}, cli: null, joined: false });
+  P.active = () => !!P.role && S().scenario === 'shared';
+  P.follower = () => P.role === 'guest' && P.active();
+  P.partnerName = () => (P.partner && P.partner.name) || 'kasama';
+  const topic = (k) => 'agap-proto-rovilc/v1/pair/' + P.code + '/' + k;
+
+  /* ---------- wire format (lock owner is a device id, batch without per-phone bookkeeping) ---------- */
+  function wire() {
+    const s = S(), o = {};
+    SHARED.forEach((k) => { o[k] = s[k] === undefined ? null : s[k]; });
+    if (o.batch) { const b = Object.assign({}, o.batch); VOLATILE.forEach((k) => delete b[k]); o.batch = b; }
+    o.battery = Math.round(o.battery || 0);
+    if (o.lock) o.lock = { by: o.lock.by === 'me' ? dev : (o.lock.dev || (P.partner && P.partner.dev) || 'other'), name: o.lock.by === 'me' ? H.me() : s.otherName, at: o.lock.at };
+    return o;
+  }
+  const toLocalLock = (l) => (l ? { by: l.by === dev ? 'me' : 'other', at: l.at, dev: l.by } : null);
+  const view = () => { const s = S(); return JSON.parse(JSON.stringify({ batch: s.batch, lock: s.lock, waiting: s.waiting, power: s.power, history: s.history })); };
+
+  function mergeHistory(local, incoming) {
+    const out = (incoming || []).slice(); const ids = new Set(out.map((r) => r.id));
+    (local || []).forEach((r) => { if (!ids.has(r.id)) out.push(r); });
+    return out.sort((a, b) => (+String(b.id).slice(1) || 0) - (+String(a.id).slice(1) || 0));
+  }
+  function setField(k, v, fromHost) {
+    const s = S();
+    if (k === 'lock') { if (v && v.name && v.by !== dev) s.otherName = v.name; s.lock = toLocalLock(v); return; }
+    if (k === 'history') { s.history = mergeHistory(s.history, v); return; }
+    if (k === 'batch') {
+      if (!v) { s.batch = null; return; }
+      const keep = s.batch && s.batch.startedAt === v.startedAt ? s.batch : {};
+      const nb = Object.assign({}, v); VOLATILE.forEach((x) => { if (keep[x] !== undefined) nb[x] = keep[x]; });
+      if (!fromHost && keep.h != null) nb.h = Math.max(keep.h, v.h || 0);   // the host's clock wins
+      s.batch = nb; return;
+    }
+    s[k] = v;
+  }
+
+  /* ---------- events caused by the other phone ---------- */
+  const cur = () => window.curScreen() || '';
+  const isOn = (b) => !!(b && b.active);
+  const SETUP = /^(SB2[89]|SB3[016]|11|S09|S11.*|ST_KINUKUHA)$/;
+  const FREEHOME = /^SB(01|12|53|54|21|02|22|03)$/;
+  const SB = window.SB;
+  function events(prev, nxt) {
+    const me = H.me(), other = P.partnerName(), at = cur();
+    const pl = prev.lock, nl = nxt.lock, pb = prev.batch, nb = nxt.batch;
+    // setup lock
+    if (nl && nl.by === 'other' && (!pl || pl.by !== 'other')) {
+      if (pl && pl.by === 'me') { if (SETUP.test(at)) { window.closeOverlay(); go('SB34'); } }
+      else if (!isOn(nb)) {
+        notify({ icon: 'lock', tone: 'warning', title: 'Nag-aayos si ' + other, desc: 'Maghintay muna bago magsimula ng batch.', go: 'SB21', cta: 'View' });
+        if (FREEHOME.test(at)) go(SB.homeId(), { replace: true });
+      }
+    } else if (pl && pl.by === 'other' && !nl && !isOn(nb)) {
+      toast('Libre na ang makina', 'lock-open');
+      if (FREEHOME.test(at)) go(SB.homeId(), { replace: true });
+    }
+    // batch started by the other phone
+    if (!isOn(pb) && isOn(nb) && nb.starter !== me) {
+      notify({ icon: 'fish', tone: 'info', title: 'Nagsimula ang pagpapatuyo', desc: U.fishName(nb.fish) + ' · sinimulan ni ' + nb.starter + '.', go: H.monitorId(), cta: 'Monitor' });
+      if ((pl && pl.by === 'me') || SETUP.test(at)) { window.closeOverlay(); go('SB35'); }
+      else if (FREEHOME.test(at)) go(SB.homeId(), { replace: true });
+    }
+    // batch ended
+    if (isOn(pb) && !isOn(nb) && nxt.waiting) {
+      const rec = nxt.waiting.rec || {};
+      if (nxt.waiting.kind === 'done') {
+        if (P.role === 'guest') { notify({ icon: 'circle-check', tone: 'good', title: 'Tapos na ang batch', desc: 'Naabot ang ' + H.kg(rec.target) + ' kg. Palamigin, saka alisin ang isda.', go: 'SB07', cta: 'View' }); window.closeOverlay(); go('SB07'); }
+      } else if (rec.stoppedBy !== me) {
+        const outage = /kuryente/i.test(rec.reason || '');
+        if (outage && /^(18|19)$/.test(at)) { window.closeOverlay(); go('SB44'); openOverlay('SB45'); }
+        else {
+          notify(outage ? { icon: 'pause', tone: 'warning', title: 'Sumagot si ' + other, desc: 'Inihinto ang pagpapatuyo. Naka-save sa Rekord.', go: 'SB44', cta: 'View' }
+            : { icon: 'pause', tone: 'warning', title: 'Inihinto ni ' + other, desc: U.fishName(rec.fish) + ' – huminto sa ' + H.kg(rec.final) + ' kg. Alisin ang isda.', go: 'SB08', cta: 'View' });
+          if (/^SB(19|20|05|13|04)$|^1[5-9]|^2[0-3]$|^15A$|^ALT/.test(at)) { window.closeOverlay(); go(outage ? 'SB44' : 'SB08'); }
+        }
+      }
+    }
+    // fish removed by the other phone
+    if (prev.waiting && !nxt.waiting && !isOn(nb)) {
+      notify({ icon: 'circle-check', tone: 'good', title: 'Handa na ang makina', desc: 'Inalis ni ' + other + ' ang isda.', go: 'SB53', cta: 'View' });
+      if (/^SB(07|08|23|24|38|39|40|55)$/.test(at)) { window.closeOverlay(); go('SB53'); }
+    }
+    // power
+    if (prev.power === 'grid' && nxt.power === 'none') {
+      notify({ icon: 'unplug', tone: 'critical', title: 'Nawalan ng kuryente', desc: 'Huminto ang pag-init. Baterya muna ang gamit. Kailangan ang desisyon mo.', go: isOn(nb) ? '18' : H.homeId(), cta: 'Next' });
+    } else if (prev.power === 'none' && nxt.power === 'grid') {
+      notify({ icon: 'plug-zap', tone: 'good', title: 'Bumalik ang kuryente', desc: isOn(nb) ? 'Ibalik sa kuryente ang pag-init?' : 'May kuryente na ulit ang makina.', go: isOn(nb) ? '23' : H.homeId(), cta: isOn(nb) ? 'Answer' : 'Open' });
+    }
+    // heat source changed by the other phone during the batch
+    if (isOn(pb) && isOn(nb) && pb.startedAt === nb.startedAt && pb.mode !== nb.mode) {
+      notify({ icon: nb.mode === 'Electric' ? 'plug' : nb.mode === 'Solar' ? 'sun' : 'flame', tone: 'info', title: 'Sumagot si ' + other, desc: U.modeLabel(nb.mode) + ' na ang gamit sa pagpapatuyo.', go: H.monitorId(), cta: 'Monitor' });
+      if (/^(18|19|ALT|ALT_SOLAR|20|23|SB42)$/.test(at)) { window.closeOverlay(); go(H.monitorId()); }
+    }
+    // progress milestones on the guest (the host gets them from its own clock)
+    if (P.role === 'guest' && isOn(pb) && isOn(nb) && pb.startedAt === nb.startedAt) {
+      const a = M.stage(pb), z = M.stage(nb);
+      const msgs = { 1: ['25% na', 'scale'], 2: ['Kalahati na', 'chart-line'], 3: ['Malapit nang matuyo', 'droplets'] };
+      if (z > a && msgs[z]) notify({ icon: msgs[z][1], tone: 'info', title: msgs[z][0], desc: 'Timbang ngayon: ' + H.kg(M.weight(nb)) + ' kg.', go: H.monitorId(), cta: 'Monitor' });
+    }
+  }
+
+  /* ---------- host: accept a guest patch ---------- */
+  function onPatch(m) {
+    if (m.pid <= P.ack) return;
+    const s = S(), prev = view(), set = m.set || {};
+    Object.keys(set).forEach((k) => {
+      if (SHARED.indexOf(k) < 0) return;
+      const v = set[k];
+      if (k === 'lock' && v && v.by !== dev && s.lock && s.lock.by === 'me') return;          // lock already mine
+      if (k === 'batch' && v && v.active && isOn(s.batch) && s.batch.startedAt !== v.startedAt) return; // batch already running
+      setField(k, v, false);
+    });
+    P.ack = m.pid; window.save();
+    events(prev, view()); window.rerender && window.rerender();
+    publishState(true);
+  }
+  /* ---------- guest: take the host's state ---------- */
+  function onState(m) {
+    const s = S(), prev = view(), st = m.s || {};
+    Object.keys(P.pending).forEach((pid) => { if (+pid <= (m.ack || 0)) delete P.pending[pid]; });
+    const held = new Set(); Object.values(P.pending).forEach((keys) => keys.forEach((k) => held.add(k)));
+    SHARED.forEach((k) => { if (!held.has(k) && k in st) setField(k, st[k], true); });
+    P.base = JSON.stringify(wire()); window.save();
+    events(prev, view()); window.rerender && window.rerender();
+  }
+
+  let lastSent = '', lastNoClock = '', lastBeat = 0;
+  function publishState(force) {
+    if (!P.cli || !P.cli.ok || P.role !== 'host') return;
+    const w = wire(), j = JSON.stringify(w), now = Date.now();
+    const nc = JSON.stringify(Object.assign({}, w, { batch: w.batch && Object.assign({}, w.batch, { h: 0 }), battery: 0 }));
+    if (!force) {
+      if (j === lastSent && now - lastBeat < 3000) return;
+      if (nc === lastNoClock && now - lastBeat < 1000) return;   // only the clock/battery moved: at most 1 update/s
+    }
+    lastSent = j; lastNoClock = nc; lastBeat = now;
+    P.cli.publish(topic('state'), JSON.stringify({ from: dev, seq: ++P.seq, ack: P.ack, s: w }));
+  }
+  function guestPoll() {
+    if (!P.cli || !P.cli.ok || !P.joined) return;
+    const w = wire(), j = JSON.stringify(w);
+    if (P.base == null || j === P.base) return;
+    const base = JSON.parse(P.base), set = {}, keys = [];
+    SHARED.forEach((k) => { if (JSON.stringify(w[k]) !== JSON.stringify(base[k])) { set[k] = w[k]; keys.push(k); } });
+    if (!keys.length) return;
+    P.base = j; const pid = ++P.pid; P.pending[pid] = keys;
+    P.cli.publish(topic('patch'), JSON.stringify({ from: dev, pid: pid, set: set }));
+  }
+  function hello() {
+    if (!P.cli || !P.cli.ok) return;
+    P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: P.role, name: S().loggedIn ? H.me() : null }));
+  }
+
+  function onMessage(t, msg) {
+    let m; try { m = JSON.parse(msg); } catch (e) { return; }
+    if (!m || m.from === dev) return;
+    if (t === topic('hello')) {
+      const was = P.partner, now = Date.now();
+      if (m.role === P.role) return;                                    // two hosts or two guests: ignore
+      P.partner = { dev: m.from, name: m.name || (was && was.name) || null, at: now, role: m.role };
+      if (P.partner.name && S().otherName !== P.partner.name && S().scenario === 'shared') { S().otherName = P.partner.name; window.save(); }
+      if (P.partner.name && P.partner.name === H.me() && S().loggedIn && !P.sameWarned) { P.sameWarned = true; toast('Both phones use the same account. Log in as AteLita on one of them.', 'info', 5000); }
+      if (!was || P.lost) { P.lost = false; if (was) toast('Other phone reconnected', 'smartphone'); }
+      if (P.role === 'host') { if (!was || m.need) publishState(true); }
+      if (window.curScreen() === 'PAIR') window.rerender();
+      return;
+    }
+    if (t === topic('patch') && P.role === 'host') return onPatch(m);
+    if (t === topic('state') && P.role === 'guest') {
+      if (P.partner) P.partner.at = Date.now();
+      if (!P.joined) { P.joined = true; if (window.curScreen() === 'PAIR') window.rerender(); }
+      if (S().scenario === 'shared') onState(m);
+    }
+  }
+
+  function connect() {
+    if (P.cli) P.cli.end();
+    if (!window.MiniMQTT || !P.code) return;
+    P.cli = new window.MiniMQTT({
+      clientId: 'agap-pair-' + dev + '-' + Math.random().toString(36).slice(2, 6),
+      onStatus: (on) => { P.online = on; if (window.curScreen() === 'PAIR') window.rerender(); },
+      onConnect: () => { ['hello', 'state', 'patch'].forEach((k) => P.cli.subscribe(topic(k))); hello(); if (P.role === 'guest') P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: 'guest', need: true, name: null })); },
+      onMessage: onMessage
+    });
+  }
+  P.start = (role, code) => {
+    P.role = role; P.code = code; P.partner = null; P.joined = role === 'host'; P.base = null; P.pending = {}; P.ack = 0; P.pid = 0; P.seq = 0;
+    try { localStorage.setItem(KEY, JSON.stringify({ role: role, code: code })); } catch (e) { }
+    connect();
+  };
+  P.leave = () => {
+    if (P.cli) P.cli.end(); P.cli = null; P.role = null; P.code = null; P.partner = null; P.joined = false;
+    try { localStorage.removeItem(KEY); } catch (e) { }
+    if (S().scenario === 'shared') { S().otherName = 'Ate Lita'; window.save(); }
+  };
+
+  setInterval(() => {
+    if (!P.role) return;
+    hello();
+    if (P.partner && !P.lost && Date.now() - P.partner.at > 10000) { P.lost = true; toast('Lost connection to the other phone', 'wifi-off', 3500); }
+  }, 3000);
+  setInterval(() => { if (!P.active()) return; if (P.role === 'host') publishState(false); else guestPoll(); }, 300);
+
+  // resume a pairing after a page reload
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved && saved.role && /^\d{4}$/.test(saved.code)) { P.start(saved.role, saved.code); P.joined = saved.role === 'host'; } } catch (e) { }
+
+  /* ---------- PAIR screen (from the demo picker) ---------- */
+  ACT.pairHost = () => { P.start('host', String(Math.floor(1000 + Math.random() * 9000))); window.rerender(); };
+  ACT.pairJoin = () => { P.role = 'guest-entry'; P.entry = ''; window.rerender(); };
+  ACT.pairKey = (k) => {
+    if (k === 'del') P.entry = (P.entry || '').slice(0, -1);
+    else if ((P.entry || '').length < 4) P.entry = (P.entry || '') + k;
+    if (P.entry.length === 4 && k !== 'del') P.start('guest', P.entry);
+    window.rerender();
+  };
+  ACT.pairCancel = () => { P.leave(); go('MODE'); };
+  ACT.pairGo = () => {
+    ACT.pickMode('shared');
+    P.base = null; P.pending = {}; P.joined = P.role === 'host';                     // guest waits for the host's state
+    if (P.role === 'guest' && P.cli && P.cli.ok) P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: 'guest', need: true, name: null }));
+  };
+  ACT.pairUnlink = () => { P.leave(); toast('Phones unlinked', 'smartphone'); window.facRender && window.facRender(); };
+
+  SC.PAIR = {
+    name: '— Shared Batch: link 2 phones', light: true, back: () => ACT.pairCancel(), keys: { Escape: () => ACT.pairCancel() },
+    raw: () => {
+      const r = P.role, partner = P.partner && (P.role === 'guest' ? P.joined : true);
+      let inner;
+      if (!r) {
+        inner = '<div class="center" style="font-size:1.5rem;font-weight:800">Shared Batch</div><div class="center" style="opacity:.9;margin-top:-6px">Link two phones</div>' +
+          '<button class="opt" data-act="pairHost"><span class="pic">' + ic('smartphone', 26) + '</span><span><b class="h3" style="display:block">Host</b><span class="p muted small">Show a code on this phone.</span></span></button>' +
+          '<button class="opt" data-act="pairJoin"><span class="pic">' + ic('users', 26) + '</span><span><b class="h3" style="display:block">Join</b><span class="p muted small">Enter the code from the host phone.</span></span></button>' +
+          '<div class="small" style="opacity:.85;line-height:1.5">Both phones need internet. Log in with different accounts: MangJun and AteLita (PIN 123456).</div>';
+      } else if (r === 'guest-entry' || (r === 'guest' && !P.joined)) {
+        const e = r === 'guest' ? P.code : (P.entry || '');
+        const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
+        inner = '<div class="center" style="font-size:1.25rem;font-weight:800">Enter the code</div>' +
+          '<div class="paircode">' + [0, 1, 2, 3].map((i) => '<span>' + (e[i] || '') + '</span>').join('') + '</div>' +
+          (r === 'guest' ? '<div class="center pairstat">' + (P.online ? '<span class="spinner s"></span> Looking for the host…' : '<span class="spinner s"></span> Connecting to the internet…') + '</div>'
+            : '<div class="pairpad">' + keys.map((k) => k ? '<button data-act="pairKey" data-arg="' + k + '">' + (k === 'del' ? ic('del', 22) : k) + '</button>' : '<span></span>').join('') + '</div>');
+      } else if (r === 'host') {
+        inner = '<div class="center" style="font-size:1.25rem;font-weight:800">This phone\'s code</div>' +
+          '<div class="paircode big">' + P.code.split('').map((d) => '<span>' + d + '</span>').join('') + '</div>' +
+          '<div class="center pairstat">' + (!P.online ? '<span class="spinner s"></span> Connecting to the internet…' : partner ? ic('circle-check', 20) + ' Other phone connected' : '<span class="spinner s"></span> Waiting for the other phone…') + '</div>';
+      }
+      if (P.role === 'guest' && P.joined) inner = '<div class="center pairstat" style="margin-top:40px">' + ic('circle-check', 22) + ' Connected to the host · code ' + P.code + '</div>';
+      const ready = (P.role === 'host' && partner) || (P.role === 'guest' && P.joined);
+      return '<div class="view modepick" style="position:absolute;inset:0;display:flex;flex-direction:column">' +
+        '<div class="statusbar light"><span>Demo</span><span></span></div>' +
+        '<div style="flex:1;overflow:auto;padding:24px 20px;display:flex;flex-direction:column;gap:16px">' + inner + '</div>' +
+        '<div style="padding:0 20px 16px;display:flex;flex-direction:column;gap:10px">' +
+        (ready ? '<button class="btn light" data-act="pairGo">Continue</button>' : '') +
+        '<button class="btn ghostlight" data-act="pairCancel">' + (r ? 'Cancel' : 'Back') + '</button></div>' +
+        '<div class="androidnav light"><button></button><button></button><button></button></div></div>';
+    },
+    live: true
+  };
+})();

@@ -3,22 +3,29 @@
   'use strict';
   const SCREENS = (window.SCREENS = {});
   const ACT = (window.ACT = {});
-  const LS_KEY = 'agap-demo-v3';
-  const BASE_DUR = 6 + 20 / 60; // 6 h 20 min for 26.4 → 17.2 kg
-  const KEYF = [[0, 0], [2 / BASE_DUR, .25], [(4 + 5 / 60) / BASE_DUR, .5], [(5 + 15 / 60) / BASE_DUR, .75], [1, 1]];
+  const LS_KEY = 'agap-demo-v5';
+  // Final spec (Nov 2026): salted galunggong, 70% → 35% moisture (wet basis), electric at 55 °C = 8 h.
+  // Target weight = initial × (100 − 70) ÷ (100 − 35). First-order drying: MR = exp(−k·t), MR at target = 0.1956.
+  const MOIST_IN = 70, MOIST_OUT = 35;
+  const W0 = 26.4, STD_TARGET = Math.round(W0 * (100 - MOIST_IN) / (100 - MOIST_OUT) * 10) / 10; // 12.2 kg
+  const BASE_DUR = 8; // h, electric, galunggong
+  const MR_T = 0.1956, KT = Math.log(1 / MR_T);
+  const FISH_FACTOR = { Dilis: 7 / 8 };
   const HUM = [82, 68, 54, 42, 35];
   const SPEEDS = { demo30: 30, figma: 49, fast: 180, med: 480, slow: 1200, real: BASE_DUR * 3600 };
-  const MAX_TEMP = 80, RESUME_TEMP = 75, WARN_TEMP = 75;
-  window.LIMITS = { MAX_TEMP, RESUME_TEMP, WARN_TEMP };
+  // Temperature spec: setpoint 55 °C (45–65), warning 70 °C, software cutoff 75 °C (re-arm < 65 °C), hardware cutoff 80 °C.
+  const SETPOINT = 55, SET_MIN = 45, SET_MAX = 65, WARN_TEMP = 70, MAX_TEMP = 75, RESUME_TEMP = 65, HARD_TEMP = 80;
+  const BATTERY = { v: 12.8, ah: 120, wh: 1536, hoursFull: 13.2, warn: 30, critical: 15 };
+  window.LIMITS = { MAX_TEMP, RESUME_TEMP, WARN_TEMP, HARD_TEMP, SETPOINT, SET_MIN, SET_MAX, STD_TARGET, W0, MOIST_IN, MOIST_OUT, BATTERY };
 
   const MONTHS = ['Enero', 'Pebrero', 'Marso', 'Abril', 'Mayo', 'Hunyo', 'Hulyo', 'Agosto', 'Setyembre', 'Oktubre', 'Nobyembre', 'Disyembre'];
   const fmtDate = (d) => { d = new Date(d); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
 
   function seedHistory() {
     return [
-      { id: 'h3', date: '30 Oktubre 2026', fish: 'Galunggong', initial: 26.4, final: 17.2, target: 17.2, hours: BASE_DUR, mode: 'Electric', starter: 'Mang Jun', status: 'done', temp: 68 },
-      { id: 'h2', date: '29 Oktubre 2026', fish: 'Dilis', initial: 12.0, final: 7.2, target: 7.2, hours: 4.75, mode: 'Biomass', starter: 'Ate Lita', status: 'done', temp: 66 },
-      { id: 'h1', date: '28 Oktubre 2026', fish: 'Galunggong', initial: 26.4, final: 17.2, target: 17.2, hours: BASE_DUR, mode: 'Electric', starter: 'Mang Jun', status: 'done', temp: 68 }
+      { id: 'h3', date: '30 Oktubre 2026', fish: 'Galunggong', initial: 26.4, final: 12.2, target: 12.2, hours: BASE_DUR, mode: 'Electric', starter: 'Mang Jun', status: 'done', temp: 55 },
+      { id: 'h2', date: '29 Oktubre 2026', fish: 'Dilis', initial: 12.0, final: 5.5, target: 5.5, hours: 9, mode: 'Biomass', starter: 'Ate Lita', status: 'done', temp: 58 },
+      { id: 'h1', date: '28 Oktubre 2026', fish: 'Galunggong', initial: 26.4, final: 12.2, target: 12.2, hours: BASE_DUR, mode: 'Electric', starter: 'Mang Jun', status: 'done', temp: 55 }
     ];
   }
   function seedNotifs() {
@@ -38,7 +45,7 @@
   function freshState(scenario) {
     return {
       v: 3, scenario: scenario || null, screen: 'MODE',
-      accounts: [{ username: 'MangJun', phone: '09171234567', samahan: 'SUBAD', pin: '123456' }], loginUser: '',
+      accounts: [{ username: 'MangJun', phone: '09171234567', samahan: 'SUBAD', pin: '123456' }, { username: 'AteLita', phone: '09181234567', samahan: 'SUBAD', pin: '123456' }], loginUser: '',
       machine: { door: 'closed', trays: true, sensors: true }, maint: { ash: false, glass: false, coil: false },
       loggedIn: false, remember: false, samahan: 'SUBAD', operator: '',
       loginAttempts: 0, lockUntil: 0, pin: '',
@@ -47,7 +54,7 @@
       power: 'grid', battery: 76,
       batch: null, cooling: false, lastDone: null,
       history: seedHistory(), notifs: seedNotifs(),
-      settings: { font: 'm', sound: true, batWarn: 20 },
+      settings: { font: 'm', sound: true, batWarn: 30 },
       speed: 'demo30', failConnect: false, failStart: false, noHistory: false,
       lock: null, waiting: null, otherName: 'Ate Lita', otherDecision: null
     };
@@ -75,8 +82,8 @@
   H.connLabel = () => (S.connType === 'bt' ? 'Bluetooth' : 'Wi-Fi');
 
   /* ---------------- machine link (live chamber temperature) ---------------- */
-  const MC = (window.MC = { t: null, lastAt: 0, prev: {}, offlineNotified: false, sim: { t: 68, latched: false, over: 0 } });
-  // Live = real ESP32 data arriving (within 10 s). Otherwise the app stays connected and uses the
+  const MC = (window.MC = { t: null, lastAt: 0, prev: {}, offlineNotified: false, sim: { t: 55, latched: false, over: 0, hw: false } });
+  // Live = real Raspberry Pi data arriving (within 10 s). Otherwise the app stays connected and uses the
   // clearly-labelled simulated reading, switching to live automatically when telemetry arrives.
   MC.wantLive = () => S.source !== 'sim';
   MC.live = () => MC.wantLive() && MC.lastAt > 0 && Date.now() - MC.lastAt < 10000;
@@ -87,10 +94,10 @@
       if (!MC.online()) return { ok: false, err: 'Walang koneksyon sa makina' };
       const t = MC.t || {};
       if (t.sensor !== 'ok' || typeof t.temp !== 'number') return { ok: false, err: t.sensor === 'missing' ? 'Walang nakitang temperature sensor' : 'Temperature sensor error', limit: !!t.limit };
-      return { ok: true, v: Math.round(t.temp), raw: t.temp, heater: !!t.heater, limit: !!t.limit, warn: t.temp >= WARN_TEMP };
+      return { ok: true, v: Math.round(t.temp), raw: t.temp, heater: !!t.heater, limit: !!t.limit, warn: t.temp >= WARN_TEMP, hw: t.hw_trip === true };
     }
     const v = MC.sim.t;
-    return { ok: true, v: Math.round(v), raw: v, heater: !!(S.batch && S.batch.active && S.batch.heat === 'on' && S.batch.mode === 'Electric' && !MC.sim.latched), limit: MC.sim.latched, warn: v >= WARN_TEMP, sim: true };
+    return { ok: true, v: Math.round(v), raw: v, heater: !!(S.batch && S.batch.active && S.batch.heat === 'on' && S.batch.mode === 'Electric' && !MC.sim.latched && !MC.sim.hw), limit: MC.sim.latched, warn: v >= WARN_TEMP, hw: MC.sim.hw, sim: true };
   };
   MC.send = (obj) => { if (MC.wantLive() && window.REMOTE && REMOTE.sendMachine) REMOTE.sendMachine(obj); };
   MC.onTelemetry = (msg) => {
@@ -99,12 +106,19 @@
     const wasLive = MC.live(), was = wasLive ? (MC.t || {}) : { limit: MC.sim.latched, warn: MC.sim.t >= WARN_TEMP, sensor: 'ok' };
     MC.t = t; MC.lastAt = Date.now(); MC.offlineNotified = false;
     if (!wasLive && S.loggedIn) toast('Live na ang temperature mula sa ' + S.machineId, 'activity', 2600);
-    MC.alerts(was.limit, !!t.limit, was.warn, t.temp >= WARN_TEMP, was.sensor, t.sensor);
+    MC.alerts(was.limit, !!t.limit, was.warn, t.temp >= WARN_TEMP, was.sensor, t.sensor, was.hw_trip, t.hw_trip);
+    // Raspberry Pi also reports the battery (INA226) and grid presence (AC opto)
+    if (typeof t.soc === 'number') S.battery = Math.max(0, Math.min(100, t.soc));
+    if (typeof t.grid === 'boolean' && S.loggedIn && S.connected) {
+      if (!t.grid && S.power === 'grid') H.powerCut(false);
+      else if (t.grid && S.power === 'none') H.powerBack();
+    }
   };
-  MC.alerts = (wasLimit, limit, wasWarn, warn, wasSensor, sensor) => {
+  MC.alerts = (wasLimit, limit, wasWarn, warn, wasSensor, sensor, wasHw, hw) => {
     if (!S.loggedIn) return;
-    if (limit && !wasLimit) notify({ icon: 'thermometer', tone: 'critical', title: 'Naabot ang max temperature (80°C)', desc: 'Pinatay ng makina ang heater. Bubukas ulit pag bumaba sa 75°C.', go: H.monitorId(), cta: 'View' });
-    else if (warn && !wasWarn && !limit) notify({ icon: 'thermometer', tone: 'warning', title: 'Malapit na sa max temperature', desc: Math.round(MC.reading().v) + '°C ang chamber. Max ay 80°C.', go: H.monitorId(), cta: 'View' });
+    if (hw && !wasHw) notify({ icon: 'shield-alert', tone: 'critical', title: 'Hardware cutoff 80°C', desc: 'Pinutol ng thermal switch ang heater. I-reset nang manu-mano pagkatapos suriin ang makina.', go: H.monitorId(), cta: 'View' });
+    if (limit && !wasLimit) notify({ icon: 'thermometer', tone: 'critical', title: 'Pinatay ang heater (75°C)', desc: 'Sobrang init ang chamber. Bubukas ulit pag bumaba sa 65°C.', go: H.monitorId(), cta: 'View' });
+    else if (warn && !wasWarn && !limit) notify({ icon: 'thermometer', tone: 'warning', title: 'Mataas ang temperature (70°C+)', desc: Math.round(MC.reading().v) + '°C ang chamber. Operating range ay 45–65°C.', go: H.monitorId(), cta: 'View' });
     if (sensor && sensor !== 'ok' && wasSensor === 'ok') notify({ icon: 'circle-alert', tone: 'critical', title: 'Temperature sensor error', desc: 'Walang tamang reading. Naka-off ang heater para ligtas.', go: H.monitorId(), cta: 'View' });
   };
   function simTemp(dt, rate) { // simulated chamber (testing only) – mirrors the firmware rules
@@ -112,7 +126,7 @@
     let target = 30;
     if (b && b.active && b.heat === 'on') target = b.mode === 'Electric' ? (S.power === 'grid' ? b.temp : 30) : b.mode === 'Solar' ? b.temp - 6 + Math.sin(b.h * 4) * 2 - (b.drop || 0) : b.temp + Math.sin(b.h * 7) * 1.5 - (b.drop || 0);
     if (sm.over > 0) { target = 84; sm.over -= dt; }
-    if (sm.latched) target = Math.min(target, 70);
+    if (sm.latched || sm.hw) target = Math.min(target, 60);
     sm.t += (target - sm.t) * Math.min(1, dt * (sm.over > 0 ? .9 : .5));
     const wasL = sm.latched, wasW = sm.t >= WARN_TEMP;
     if (sm.t >= MAX_TEMP) { sm.t = MAX_TEMP; sm.latched = true; }
@@ -123,9 +137,16 @@
 
   /* ---------------- drying model ---------------- */
   const M = (window.M = {});
-  M.dur = (b) => { b = b || S.batch; return Math.max(1, BASE_DUR * (b.initial - b.target) / (26.4 - 17.2)); };
+  // time to reach the batch target on the first-order curve (scaled for the chosen target and fish)
+  M.dur = (b) => {
+    b = b || S.batch;
+    const std = b.initial * (100 - MOIST_IN) / (100 - MOIST_OUT);
+    const s = Math.min(1.2, Math.max(0.05, (b.initial - b.target) / (b.initial - std)));
+    const t = BASE_DUR * Math.log(1 / (1 - s * (1 - MR_T))) / KT;
+    return Math.max(0.5, t * (FISH_FACTOR[b.fish] || 1));
+  };
   M.p = (b) => { b = b || S.batch; return Math.min(1, b.h / M.dur(b)); };
-  M.lossShare = (p) => { for (let i = 1; i < KEYF.length; i++) { if (p <= KEYF[i][0]) { const a = KEYF[i - 1], c = KEYF[i]; return a[1] + (c[1] - a[1]) * (p - a[0]) / (c[0] - a[0]); } } return 1; };
+  M.lossShare = (p) => (p >= 1 ? 1 : (1 - Math.exp(-KT * p)) / (1 - MR_T)); // share of the weight loss done
   M.weight = (b) => { b = b || S.batch; return b.initial - (b.initial - b.target) * M.lossShare(M.p(b)); };
   M.pct = (b) => Math.round(M.lossShare(M.p(b || S.batch)) * 100);
   M.stage = (b) => { const s = M.lossShare(M.p(b || S.batch)); return s >= 1 ? 4 : Math.floor(s * 4 + 1e-6); };
@@ -323,7 +344,9 @@
       MC.offlineNotified = true; if (MC.t && typeof MC.t.temp === 'number') MC.sim.t = MC.t.temp;
       notify({ icon: 'wifi-off', tone: 'warning', title: 'Nawala ang live data', desc: 'SIMULATED muna ang temperature. Tuloy pa rin ang safety limit ng makina.', go: H.homeId(), cta: 'View' });
     }
-    if (b && b.active) {
+    const follower = window.PAIR && window.PAIR.follower();
+    if (b && b.active && follower) { const r = MC.reading(); if (r.ok) { b.tSum = (b.tSum || 0) + r.raw * dt; b.tN = (b.tN || 0) + dt; } }
+    if (b && b.active && !follower) {
       const heating = b.heat === 'on' && (M.alt(b) || S.power === 'grid');
       if (heating) {
         b.h += dt * rate;
@@ -351,7 +374,7 @@
     if (S.cooling && S.coolUntil && now > S.coolUntil) { S.cooling = false; save(); }
     if (now - lastRender > 900) { lastRender = now; const def = SCREENS[cur]; if (def && def.live) render(false); facStat(); }
   }
-  H.avgTemp = (b) => (b && b.tN ? Math.round(b.tSum / b.tN) : b ? b.temp : 68);
+  H.avgTemp = (b) => (b && b.tN ? Math.round(b.tSum / b.tN) : b ? b.temp : SETPOINT);
   function finishBatch() {
     const b = S.batch; b.active = false; b.doneAt = Date.now();
     MC.send({ cmd: 'stop' });
@@ -373,10 +396,10 @@
   };
   H.startBatch = (starter) => {
     const f = S.form || {};
-    S.batch = { active: true, fish: f.fish || 'Galunggong', initial: 26.4, target: f.target || 17.2, temp: f.temp || 68, h: 0, mode: S.power === 'none' ? 'Biomass' : 'Electric', heat: 'on', starter: starter || H.me(), startedAt: Date.now() };
+    S.batch = { active: true, fish: f.fish || 'Galunggong', initial: W0, target: f.target || STD_TARGET, temp: f.temp || SETPOINT, h: 0, mode: S.power === 'none' ? 'Biomass' : 'Electric', heat: 'on', starter: starter || H.me(), startedAt: Date.now() };
     if (S.batch.mode === 'Biomass') S.batch.bioStart = 0;
     S.cooling = false; save();
-    if (S.batch.mode === 'Electric') MC.send({ cmd: 'start', setpoint: S.batch.temp });
+    MC.send({ cmd: 'start', mode: S.batch.mode === 'Electric' ? 'electric' : 'biomass', setpoint: S.batch.temp });
     notify({ icon: 'fish', tone: 'info', title: 'Nagsimula ang pagpapatuyo', desc: (S.batch.fish === 'Iba pa' ? 'Isda' : S.batch.fish) + ' · sinimulan ni ' + S.batch.starter + '.', go: H.monitorId(), cta: 'Monitor' });
   };
   H.powerCut = (direct) => {
@@ -428,14 +451,14 @@
   function facStat() {
     const el = document.getElementById('facStat'); if (!el) return;
     const b = S.batch, r = MC.reading();
-    el.innerHTML = 'Senaryo: <b>' + (S.scenario === 'shared' ? 'Shared batch' : S.scenario === 'orig' ? 'Orihinal na daloy' : '—') + '</b><br>' +
+    el.innerHTML = 'Scenario: <b>' + (S.scenario === 'shared' ? 'Shared Batch' : S.scenario === 'orig' ? 'Single phone' : '—') + '</b><br>' +
       'Screen: <b>' + H.esc((SCREENS[overlay || cur] || {}).name || cur) + '</b><br>' +
-      'Batch: <b>' + (b && b.active ? b.fish + ' · ' + M.pct(b) + '% · ' + H.dur(b.h) + ' · ' + M.status(b) + ' · ' + b.mode : 'wala') + '</b><br>' +
-      'Chamber: <b>' + (r.ok ? r.v + '°C' + (r.limit ? ' · LIMIT' : r.warn ? ' · near max' : '') : r.err) + '</b> · pinagmulan <b>' + (MC.live() ? 'LIVE na makina' : 'SIMULATED') + '</b><br>' +
-      'Data ng makina: <b>' + (MC.live() ? 'live · huli ' + H.secAgo(MC.lastAt) : MC.wantLive() ? 'walang live data → simulated' : 'simulated') + '</b><br>' +
-      'Kuryente: <b>' + (S.power === 'grid' ? 'meron' : 'WALA') + '</b> · baterya <b>' + Math.round(S.battery) + '%</b><br>' +
+      'Batch: <b>' + (b && b.active ? b.fish + ' · ' + M.pct(b) + '% · ' + H.dur(b.h) + ' · ' + M.status(b) + ' · ' + b.mode : 'none') + '</b><br>' +
+      'Chamber: <b>' + (r.ok ? r.v + '°C' + (r.limit ? ' · LIMIT' : r.warn ? ' · near max' : '') : r.err) + '</b> · source <b>' + (MC.live() ? 'LIVE machine' : 'SIMULATED') + '</b><br>' +
+      'Machine data: <b>' + (MC.live() ? 'live · last ' + H.secAgo(MC.lastAt) : MC.wantLive() ? 'no live data → simulated' : 'simulated') + '</b><br>' +
+      'Power: <b>' + (S.power === 'grid' ? 'on' : 'OUTAGE') + '</b> · battery <b>' + Math.round(S.battery) + '%</b><br>' +
       'Remote code: <b style="font-size:15px;letter-spacing:2px">' + (window.REMOTE ? REMOTE.code : '—') + '</b> · ' + (window.REMOTE && REMOTE.online ? '<b style="color:#6ee7a8">online</b>' : '<span style="color:#f6b26b">offline</span>') + '<br>' +
-      (S.scenario === 'shared' ? 'Kandado: <b>' + (S.lock ? (S.lock.by === 'me' ? 'ikaw' : S.otherName) : 'libre') + '</b>' + (S.waiting ? ' · hinihintay alisin ang isda (' + S.waiting.kind + ')' : '') : '');
+      (S.scenario === 'shared' ? 'Setup lock: <b>' + (S.lock ? (S.lock.by === 'me' ? 'this phone' : S.otherName) : 'free') + '</b>' + (S.waiting ? ' · waiting for fish removal (' + S.waiting.kind + ')' : '') : '');
   }
   function facRefresh() { if (document.getElementById('fac').classList.contains('open')) facStat(); }
   function facBuild() {
@@ -444,32 +467,33 @@
     const allScreens = Object.keys(SCREENS).filter((k) => SCREENS[k].name).sort((a, b) => SCREENS[a].name.localeCompare(SCREENS[b].name, 'en', { numeric: true }));
     sc.innerHTML =
       '<div class="stat" id="facStat"></div>' +
-      '<h4>Pinagmulan ng temperature</h4><div class="grid">' + fb('Live machine (ESP32)', 'srcLive', 'totoong sensor ng chamber', MC.live() ? 'on' : '') + fb('Simulated (testing)', 'srcSim', 'kahit walang makina', MC.live() ? '' : 'on') + '</div>' +
-      '<h4>Bilis ng orasan</h4><select id="facSpeed">' +
-      [['demo30', 'Pang-test (~30 seg ang buong batch)'], ['figma', 'Figma demo (~50 s)'], ['fast', 'Mabilis (~3 min)'], ['med', 'Katamtaman (~8 min)'], ['slow', 'Mabagal (~20 min)'], ['real', 'Totoong oras (6 oras 20 min)']].map((o) => '<option value="' + o[0] + '"' + (S.speed === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+      '<h4>Temperature source</h4><div class="grid">' + fb('Live machine (Raspberry Pi)', 'srcLive', 'real chamber sensor', MC.live() ? 'on' : '') + fb('Simulated (testing)', 'srcSim', 'no machine needed', MC.live() ? '' : 'on') + '</div>' +
+      '<h4>Drying clock speed</h4><select id="facSpeed">' +
+      [['demo30', 'Test (~30 s per batch)'], ['figma', 'Figma demo (~50 s)'], ['fast', 'Fast (~3 min)'], ['med', 'Medium (~8 min)'], ['slow', 'Slow (~20 min)'], ['real', 'Real time (8 h)']].map((o) => '<option value="' + o[0] + '"' + (S.speed === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
       '<div class="grid mt8">' + fb('+1 hour', 'skip1') + fb('Finish batch', 'finish') + '</div>' +
-      '<h4>Kuryente at baterya</h4><div class="grid">' +
-      fb('⚡ Power outage', 'cut', 'abiso + tanong kung itutuloy', 'hot') + fb('Power restored', 'back', 'tanong kung lilipat') +
+      '<h4>Power and battery</h4><div class="grid">' +
+      fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
       fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') +
-      fb('Not enough power', 'insuff', 'bago magsimula') + fb('Overheat test (sim)', 'simOver', 'aakyat sa 80°C, papatayin ang heater') +
-      '</div><h4>Makina at koneksyon</h4><div class="grid">' +
+      fb('Not enough power', 'insuff', 'before starting') + fb('Overheat test (sim)', 'simOver', 'climbs to 75°C, heater cut') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
+      '</div><h4>Machine and connection</h4><div class="grid">' +
       fb('Too hot', 'S05', 'H') + fb('Door open', 'S06', 'D') + fb('Machine problem', 'S07', 'E') + fb('Emergency stop', 'emer') +
       fb('Connection lost', 'lost', 'L') + fb('Session expired', 'S18', 'X') +
       fb('Start will fail', 'failStart', S.failStart ? 'ON' : 'off · F', S.failStart ? 'on' : '') +
       fb('No records', 'nohist', S.noHistory ? 'ON' : 'off', S.noHistory ? 'on' : '') + fb('No new alerts', 'S14', 'N') + fb('Allow alerts', 'S17', 'P') +
       '</div>' +
-      (shared ? '<h4>Ibang cellphone (' + S.otherName + ')</h4><div class="grid">' +
-        fb(S.otherName + ' is setting up', 'oLock', 'kukunin ang kandado') + fb('Lock expired', 'oLockEnd', '5 min, walang galaw') +
-        fb(S.otherName + ' started a batch', 'oStart', 'unahan kung nag-aayos ka') + fb(S.otherName + ' stopped the batch', 'oStop') +
-        fb(S.otherName + ' removed the fish', 'oRemoved') + fb('Answered: biomass', 'oBio', 'habang walang kuryente') +
-        fb('Answered: stop', 'oItigil', 'habang walang kuryente') + fb('Setup race', 'oRace', 'sa susunod mong pindot') +
+      (shared && window.PAIR && PAIR.role ? '<h4>Linked phones (' + (PAIR.role === 'host' ? 'Host' : 'Join') + ' · code ' + PAIR.code + ')</h4><div class="grid">' + fb('Unlink phones', 'unlink', PAIR.partner ? 'with ' + PAIR.partnerName() : 'no partner yet', 'hot') + '</div>' : '') +
+      (shared && !(window.PAIR && PAIR.role) ? '<h4>Simulated other phone (' + S.otherName + ')</h4><div class="grid">' +
+        fb(S.otherName + ' is setting up', 'oLock', 'takes the setup lock') + fb('Lock expired', 'oLockEnd', '5 min, no activity') +
+        fb(S.otherName + ' started a batch', 'oStart', 'race if you are setting up') + fb(S.otherName + ' stopped the batch', 'oStop') +
+        fb(S.otherName + ' removed the fish', 'oRemoved') + fb('Answered: biomass', 'oBio', 'during outage') +
+        fb('Answered: stop', 'oItigil', 'during outage') + fb('Setup race', 'oRace', 'on your next tap') +
         fb('Your 5 min ran out', 'myTimeout', 'SB32') + fb('Machine check failed', 'syncFail', 'SB18') +
         fb('Reconnect', 'reconnect', 'SB37') + fb('Records offline', 'histOff', 'SB47') + '</div>' : '') +
-      '<h4>Pumunta sa screen</h4><select id="facJump"><option value="">— pumili —</option>' + allScreens.map((k) => '<option value="' + k + '">' + H.esc(SCREENS[k].name) + '</option>').join('') + '</select>' +
-      '<h4>Demo</h4><div class="grid">' + fb('Change scenario', 'mode', 'balik sa simula') + fb('Reset demo', 'reset', 'buburahin ang data', 'hot') + '</div>' +
-      '<h4>Shortcut sa keyboard</h4><div class="kbd"><code>`</code> or <code>F2</code> open/close · <code>Esc</code> back<br>' +
+      '<h4>Go to screen</h4><select id="facJump"><option value="">— choose —</option>' + allScreens.map((k) => '<option value="' + k + '">' + H.esc(SCREENS[k].name) + '</option>').join('') + '</select>' +
+      '<h4>Demo</h4><div class="grid">' + fb('Change scenario', 'mode', 'back to start') + fb('Reset demo', 'reset', 'clears saved data', 'hot') + '</div>' +
+      '<h4>Keyboard shortcuts</h4><div class="kbd"><code>`</code> or <code>F2</code> open/close · <code>Esc</code> back<br>' +
       '<code>H</code> too hot · <code>D</code> door open · <code>E</code> machine problem · <code>L</code> connection lost · <code>X</code> session expired · <code>A</code> batch running · <code>V</code> invalid values · <code>F</code> start fails · <code>R</code> records not found · <code>N</code> no alerts · <code>P</code> allow alerts<br>' +
-      'Sa cellphone: pindutin nang matagal ang logo, o i-tap ang orasan nang 3 beses.<br>Nakatagong hotspot: kanang itaas ng Home habang may batch = biglang walang kuryente.</div>';
+      'On a phone: long-press the logo, or tap the clock 3 times.<br>Hidden hotspot: top-right of Home during a batch = instant outage.</div>';
     facStat();
     document.getElementById('facSpeed').onchange = (e) => { S.speed = e.target.value; save(); facStat(); };
     document.getElementById('facJump').onchange = (e) => { if (e.target.value) { const k = e.target.value; e.target.value = ''; if (SCREENS[k].sheet) openOverlay(k); else go(k); } };
@@ -482,9 +506,10 @@
   const FAC = (window.FAC = {
     srcLive: () => { S.source = 'live'; save(); rerender(); },
     srcSim: () => { S.source = 'sim'; MC.sim.t = MC.reading().ok ? MC.sim.t : 30; save(); rerender(); },
-    simOver: () => { if (MC.live()) { toast('Live ang data – ilipat muna sa Simulated', 'info'); return; } MC.sim.over = 6; },
-    skip1: () => { if (S.batch && S.batch.active) { S.batch.h += 1; save(); rerender(); } else toast('Walang batch na tumatakbo', 'info'); },
-    finish: () => { if (S.batch && S.batch.active) { S.batch.h = M.dur(S.batch); save(); } else toast('Walang batch na tumatakbo', 'info'); },
+    simOver: () => { if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } MC.sim.over = 6; },
+    simHw: () => { if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } const was = MC.sim.hw; MC.sim.hw = !was; if (!was) MC.alerts(false, false, true, false, 'ok', 'ok', false, true); else toast('Thermal switch reset', 'circle-check'); rerender(); },
+    skip1: () => { if (S.batch && S.batch.active) { S.batch.h += 1; save(); rerender(); } else toast('No batch running', 'info'); },
+    finish: () => { if (S.batch && S.batch.active) { S.batch.h = M.dur(S.batch); save(); } else toast('No batch running', 'info'); },
     cut: () => H.powerCut(false),
     back: () => H.powerBack(),
     lowbat: () => { S.battery = 15; save(); notify({ icon: 'battery-low', tone: 'warning', title: 'Mahina ang baterya', desc: '15% na lang ang baterya ng makina. Tingnan ang kuryente.', go: 'ST_BATERYA', cta: 'View' }); },
@@ -496,18 +521,19 @@
     failStart: () => { S.failStart = !S.failStart; save(); },
     nohist: () => { S.noHistory = !S.noHistory; save(); rerender(); },
     mode: () => { go('MODE'); facToggle(false); },
-    reset: () => { const n = Date.now(); if (!FAC._armed || n - FAC._armed > 4000) { FAC._armed = n; setTimeout(() => { const b = document.querySelector('[data-fac="reset"]'); if (b) b.innerHTML = 'Tap AGAIN to reset<small>buburahin ang batch, rekord at login</small>'; }, 0); return; } FAC._armed = 0; window.__resetDemo(); }
+    unlink: () => { if (window.PAIR) window.PAIR.leave(); toast('Phones unlinked', 'smartphone'); facBuild(); },
+    reset: () => { const n = Date.now(); if (!FAC._armed || n - FAC._armed > 4000) { FAC._armed = n; setTimeout(() => { const b = document.querySelector('[data-fac="reset"]'); if (b) b.innerHTML = 'Tap AGAIN to reset<small>clears batch, records and login</small>'; }, 0); return; } FAC._armed = 0; window.__resetDemo(); }
   });
   ACT.facTempDrop = () => {
-    const b = S.batch; if (!b || !b.active) { toast('Walang batch na tumatakbo', 'info'); return; }
-    if (!M.alt(b)) { toast('Para lang sa biomass o solar', 'info'); return; }
+    const b = S.batch; if (!b || !b.active) { toast('No batch running', 'info'); return; }
+    if (!M.alt(b)) { toast('Only for biomass or solar heating', 'info'); return; }
     b.drop = 14; b.refuel = false; save();
     if (b.mode === 'Solar') notify({ icon: 'cloud-rain', tone: 'warning', title: 'Bumaba ang temperature', desc: 'Natatakpan ng ulap ang araw. Maghintay o lumipat sa biomass.', go: '21', cta: 'View' });
     else notify({ icon: 'thermometer', tone: 'warning', title: 'Bumaba ang temperature', desc: 'Dagdagan ang panggatong at ayusin ang hangin ng apoy.', go: '21', cta: 'View' });
   };
   window.FACTRIGGERS = FAC;
   window.facRefreshRemote = () => { facStat(); const el = document.getElementById('modeRemote'); if (el && window.REMOTE) el.innerHTML = remoteLine(); };
-  function remoteLine() { return 'Remote code: <b style="letter-spacing:2px;font-size:1.0625rem">' + REMOTE.code + '</b> · ' + (REMOTE.online ? 'handa' : 'walang internet'); }
+  function remoteLine() { return 'Remote code: <b style="letter-spacing:2px;font-size:1.0625rem">' + REMOTE.code + '</b> · ' + (REMOTE.online ? 'ready' : 'no internet'); }
   window.remoteLine = remoteLine;
   window.__resetDemo = () => { try { localStorage.removeItem(LS_KEY); } catch (e) { } location.reload(); };
   window.__fresh = freshState; window.__statusbar = statusbar; window.__androidnav = androidnav;
