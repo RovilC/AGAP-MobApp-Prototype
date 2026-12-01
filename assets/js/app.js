@@ -251,7 +251,7 @@
     const sh = S.scenario === 'shared' && window.SB ? SB.navMid() : null;
     const items = [['dash', 'house', 'Home', 'navDash'], ['rekord', 'history', 'Rekord', 'navRekord'], ['new', 'plus', sh ? sh.label : 'Bagong<br>Batch', 'navNew'], ['abiso', 'bell', 'Abiso', 'navAbiso'], ['more', 'menu', 'Iba pa', 'navMore']];
     return '<nav class="bnav">' + items.map((it) => {
-      if (it[0] === 'new') return '<button data-act="navNew" data-nav="new" class="' + (active === 'new' ? 'on' : '') + '"><span class="fab ' + (sh && sh.locked ? 'locked' : '') + (S.batch && S.batch.active ? ' busy' : '') + '">' + ic(sh && sh.locked ? 'lock' : 'plus', 26, '', 2.2) + '</span><span class="mid">' + it[2] + '</span></button>';
+      if (it[0] === 'new') return '<button data-act="navNew" data-nav="new" class="' + (active === 'new' ? 'on' : '') + '"><span class="fab ' + (sh && sh.locked ? 'locked' : '') + ((S.batch && S.batch.active) || (S.scenario === 'shared' && S.waiting) ? ' busy' : '') + '">' + ic(sh && sh.locked ? 'lock' : 'plus', 26, '', 2.2) + '</span><span class="mid">' + it[2] + '</span></button>';
       return '<button data-act="' + it[3] + '" data-nav="' + it[0] + '" class="' + (active === it[0] ? 'on' : '') + '">' + ic(it[1], 24) + (it[0] === 'abiso' && unread ? '<span class="badge">' + unread + '</span>' : '') + '<span>' + it[2] + '</span></button>';
     }).join('') + '</nav>';
   }
@@ -388,7 +388,7 @@
   function finishBatch() {
     const b = S.batch; b.active = false; b.doneAt = Date.now();
     MC.send({ cmd: 'stop' });
-    const rec = { id: 'h' + Date.now(), date: H.today(), fish: b.fish, initial: b.initial, final: b.target, target: b.target, hours: b.h, mode: b.mode, starter: b.starter, status: 'done', temp: H.avgTemp(b) };
+    const rec = { id: 'h' + Date.now(), date: H.today(), fish: b.fish, initial: b.initial, final: b.target, target: b.target, hours: b.h, mode: b.mode, starter: b.starter, starterDev: b.starterDev, status: 'done', temp: H.avgTemp(b) };
     S.lastDone = rec;
     if (S.scenario === 'shared') { SB.onDone(rec); return; }
     notify({ icon: 'circle-check', tone: 'good', title: 'Tuyo na ang isda!', desc: 'Naabot ang ' + H.kg(b.target) + ' kg. Palamigin bago alisin.', go: M.alt(b) ? 'ST_TAPOS_BIO' : '24', cta: 'View' });
@@ -401,7 +401,7 @@
   H.stopBatch = (by, reason) => {
     const bb = S.batch; if (!bb) return null;
     MC.send({ cmd: 'stop' });
-    const rec = { id: 'h' + Date.now(), date: H.today(), fish: bb.fish, initial: bb.initial, final: +H.kg(M.weight(bb)), target: bb.target, hours: bb.h, mode: bb.mode, starter: bb.starter, status: 'stopped', temp: H.avgTemp(bb), stopAt: M.p(bb), stoppedBy: by || H.me(), reason: reason || '' };
+    const rec = { id: 'h' + Date.now(), date: H.today(), fish: bb.fish, initial: bb.initial, final: +H.kg(M.weight(bb)), target: bb.target, hours: bb.h, mode: bb.mode, starter: bb.starter, starterDev: bb.starterDev, status: 'stopped', temp: H.avgTemp(bb), stopAt: M.p(bb), stoppedBy: by || H.me(), reason: reason || '' };
     S.batch = null; S.lastStopped = rec; H.addRecord(rec); save(); return rec;
   };
   H.startBatch = (starter) => {

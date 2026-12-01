@@ -99,7 +99,7 @@
     if (isOn(pb) && !isOn(nb) && nxt.waiting) {
       const rec = nxt.waiting.rec || {};
       if (nxt.waiting.kind === 'done') {
-        if (P.role === 'guest') { notify({ icon: 'circle-check', tone: 'good', title: 'Tapos na ang batch', desc: 'Naabot ang ' + H.kg(rec.target) + ' kg. Palamigin, saka alisin ang isda.', go: 'SB07', cta: 'View' }); window.closeOverlay(); go('SB07'); }
+        if (P.role === 'guest') SB.doneNav(rec);
       } else if (rec.stoppedBy !== me) {
         const outage = /kuryente/i.test(rec.reason || '');
         if (outage && /^(18|19)$/.test(at)) { window.closeOverlay(); go('SB44'); openOverlay('SB45'); }
@@ -113,7 +113,7 @@
     // fish removed by the other phone
     if (prev.waiting && !nxt.waiting && !isOn(nb)) {
       notify({ icon: 'circle-check', tone: 'good', title: 'Handa na ang makina', desc: 'Inalis ni ' + other + ' ang isda.', go: 'SB53', cta: 'View' });
-      if (/^SB(07|08|23|24|38|39|40|55)$/.test(at)) { window.closeOverlay(); go('SB53'); }
+      if (/^SB(07|08|23|24)$/.test(at)) { window.closeOverlay(); go(SB.homeId(), { replace: true }); }
     }
     // power
     if (prev.power === 'grid' && nxt.power === 'none') {

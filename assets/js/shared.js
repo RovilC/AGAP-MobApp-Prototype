@@ -38,9 +38,16 @@
   SB.onDone = (rec) => {
     const s = S(); H.addRecord(rec);
     s.waiting = { kind: 'done', rec: rec }; s.batch = null; s.cooling = true; window.save();
-    notify({ icon: 'circle-check', tone: 'good', title: 'Tapos na ang batch', desc: 'Naabot ang ' + H.kg(rec.target) + ' kg. Palamigin, saka alisin ang isda.', go: 'SB07', cta: 'View' });
-    go('SB07');
+    SB.doneNav(rec);
   };
+  // Only the phone that started the batch gets the "Tapos na" screen; the other phone just returns Home quietly.
+  const BATCHSCR = /^SB(19|20|05|13|04)$|^0[56]$|^1[5-9]$|^2[0-3]$|^15A$|^ALT/;
+  SB.doneNav = (rec) => {
+    if (SB.mine(rec)) { notify({ icon: 'circle-check', tone: 'good', title: 'Tapos na ang batch', desc: 'Naabot ang ' + H.kg(rec.target) + ' kg. Palamigin, saka alisin ang isda.', go: 'SB07', cta: 'View' }); window.closeOverlay(); go('SB07'); }
+    else if (BATCHSCR.test(window.curScreen())) { window.closeOverlay(); go(SB.homeId(), { replace: true }); }
+  };
+  const myWait = () => { const w = S().waiting; return !w || SB.mine(w.rec); };
+  const waitWho = () => { const w = S().waiting; return (w && w.rec && w.rec.starter) || 'ang nagsimula'; };
   SB.afterStop = (rec) => { const s = S(); s.waiting = { kind: 'stopped', rec: rec }; s.lock = null; window.save(); go('SB08'); setTimeout(() => toast('Naihinto ang batch.', 'pause', 3000), 100); };
 
   /* ---------- shared UI bits ---------- */
@@ -82,8 +89,8 @@
     return s.remChecks;
   }
   const remAll = () => { const c = remChecks(); return remItems().every((x, i) => c[i]); };
-  function remList() { const c = remChecks(); return '<div class="card mt12">' + remItems().map((t, i) => U.check(c[i], t, 'remTick', i)).join('') + '</div>'; }
-  const remBtn = () => U.btn('FISH REMOVED', 'fishRemoved', 'primary', remAll() ? '' : 'disabled');
+  function remList() { if (!myWait()) return '<p class="p mt12">' + ic('clock', 18) + ' Hinihintay si <b>' + H.esc(waitWho()) + '</b> na alisin ang isda.</p>'; const c = remChecks(); return '<div class="card mt12">' + remItems().map((t, i) => U.check(c[i], t, 'remTick', i)).join('') + '</div>'; }
+  const remBtn = () => !myWait() ? '' : U.btn('FISH REMOVED', 'fishRemoved', 'primary', remAll() ? '' : 'disabled');
   ACT.remTick = (i) => { const c = remChecks(); c[+i] = !c[+i]; window.save(); rerender(); };
   ACT.fishRemoved = () => { if (!remAll()) return; const s = S(); s.waiting = null; s.cooling = false; s.remChecks = null; window.save(); go('SB53'); };
   ACT.toRemoval = () => { window.closeOverlay(); const w = S().waiting; go(w && w.kind === 'done' ? 'SB07' : 'SB08'); };
@@ -94,7 +101,7 @@
     return U.dashCard() + '<div class="card mt8" style="padding:16px">' + (done ? '<span class="tag-ok">' + ic('circle-check', 16) + 'Tapos</span>' : '<span class="tag-danger">' + ic('pause', 16) + 'Inihinto</span>') +
       '<div class="h2 mt12">' + U.fishName(r.fish) + '</div><p class="p dangerc mt4" style="font-weight:600">Nasa makina pa ang isda.</p>' +
       '<p class="p mt8">' + H.kg(r.initial) + ' → <b>' + H.kg(r.final) + ' kg</b> · ' + H.dur(r.hours) + '</p><p class="small muted mt4">' + (done ? 'Naabot ang target.' : 'Hindi naabot ang ' + H.kg(r.target) + ' kg.') + '</p>' +
-      '<div class="mt12">' + plain('Palamigin bago alisin.') + '</div>' + remList() + '<div class="mt12">' + remBtn() + '</div></div>' + U.tempCard() + U.homeCards(true);
+      (myWait() ? '<div class="mt12">' + plain('Palamigin bago alisin.') + '</div>' : '') + remList() + (myWait() ? '<div class="mt12">' + remBtn() + '</div>' : '') + '</div>' + U.tempCard() + U.homeCards(true);
   }
   SC.SB23 = Object.assign({ name: 'SB23_Home – naghihintay (tapos)', body: () => waitCard('done') }, homeBase);
   SC.SB24 = Object.assign({ name: 'SB24_Home – naghihintay (inihinto)', body: () => waitCard('stopped') }, homeBase);
@@ -103,7 +110,7 @@
   SC.SB25 = { name: 'SB25_Hindi puwede – may batch', dialog: true, sheet: () => { const bb = b() || { fish: 'Galunggong', starter: other() }; return '<div class="stack">' + U.hero('lock', { size: 's', deco: false, tone: 'warn' }) + '<div class="h2 center">May batch na tumatakbo</div><p class="p center muted">Hintaying matapos.</p><div class="card flat listrow"><span class="blue">' + ic('fish', 24) + '</span><span class="grow"><b>' + U.fishName(bb.fish) + '</b><div class="small muted">Sinimulan ni ' + bb.starter + '</div></span></div>' + U.btn('MONITOR', 'blockedMonitor') + U.btn('Close', 'close', 'secondary') + '</div>'; } };
   ACT.blockedMonitor = () => { window.closeOverlay(); go(H.monitorId()); };
   SC.SB26 = { name: 'SB26_Hindi puwede – may nag-aayos', dialog: true, sheet: () => '<div class="stack">' + U.hero('lock', { size: 's', deco: false, tone: 'warn' }) + '<div class="h2 center">May nag-aayos ng makina</div><p class="p center muted">Nag-aayos si ' + other() + '. Maghintay muna.</p>' + U.btn('Close', 'close', 'secondary') + '</div>' };
-  SC.SB27 = { name: 'SB27_Hindi puwede – may isda pa', dialog: true, sheet: () => '<div class="stack">' + U.hero('fish', { size: 's', deco: false, tone: 'warn' }) + '<div class="h2 center">Hindi pa naaalis ang isda</div><p class="p center muted">Alisin muna ang isda.</p>' + U.btn('FISH REMOVED', 'toRemoval') + U.btn('Close', 'close', 'secondary') + '</div>' };
+  SC.SB27 = { name: 'SB27_Hindi puwede – may isda pa', dialog: true, sheet: () => '<div class="stack">' + U.hero('fish', { size: 's', deco: false, tone: 'warn' }) + '<div class="h2 center">Hindi pa naaalis ang isda</div><p class="p center muted">' + (myWait() ? 'Alisin muna ang isda.' : 'Hinihintay si ' + H.esc(waitWho()) + ' na alisin ang isda.') + '</p>' + (myWait() ? U.btn('FISH REMOVED', 'toRemoval') : '') + U.btn('Close', 'close', 'secondary') + '</div>' };
 
   /* ---------- Setup uses the single-phone screens (S11a–S11e → 11 → S09); see SB.decideNew ---------- */
   SC.SB32 = { name: 'SB32_Natapos ang oras ng pag-aayos', bar: { brand: true }, back: () => go(SB.homeId()), body: () => U.hero('hourglass', { tone: 'warn' }) + '<div class="h1 center mt12">Natapos ang oras ng pag-aayos</div><p class="p muted center mt8">Walang galaw sa loob ng 5 minuto. Binitawan ang makina.</p>', actions: () => U.btn('START AGAIN', 'navNew') + U.btn('Home', 'goHome', 'secondary') };
