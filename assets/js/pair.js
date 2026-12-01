@@ -90,7 +90,7 @@
       if (FREEHOME.test(at)) go(SB.homeId(), { replace: true });
     }
     // batch started by the other phone
-    if (!isOn(pb) && isOn(nb) && nb.starter !== me) {
+    if (!isOn(pb) && isOn(nb) && !SB.mine(nb)) {
       notify({ icon: 'fish', tone: 'info', title: 'Nagsimula ang pagpapatuyo', desc: U.fishName(nb.fish) + ' · sinimulan ni ' + nb.starter + '.', go: H.monitorId(), cta: 'Monitor' });
       if ((pl && pl.by === 'me') || SETUP.test(at)) { window.closeOverlay(); go('SB35'); }
       else if (FREEHOME.test(at)) go(SB.homeId(), { replace: true });
@@ -134,6 +134,10 @@
     }
   }
 
+  function softRender(prev, now) {
+    if (JSON.stringify(prev) === JSON.stringify(now)) return;
+    const d = SC[window.curScreen()]; if (d && (d.live || d.nav) && !window.curOverlay()) window.rerender();
+  }
   /* ---------- host: accept a guest patch ---------- */
   function onPatch(m) {
     if (m.pid <= P.ack) { publishState(true); return; }      // already applied: re-confirm
@@ -146,7 +150,7 @@
       setField(k, v, false);
     });
     P.ack = m.pid; window.save();
-    events(prev, view()); window.rerender && window.rerender();
+    const now = view(); events(prev, now); softRender(prev, now);
     publishState(true);
   }
   /* ---------- guest: take the host's state ---------- */
@@ -157,7 +161,7 @@
     if (P.pend && !held.size) P.pend = null;                               // not confirmed in 6 s: host wins
     SHARED.forEach((k) => { if (!held.has(k) && k in st) setField(k, st[k], true); });
     P.hostState = st; window.save();
-    events(prev, view()); window.rerender && window.rerender();
+    const now = view(); events(prev, now); softRender(prev, now);
   }
 
   let lastSent = '', lastNoClock = '', lastBeat = 0;
@@ -223,7 +227,7 @@
       if (m.role === P.role) return;                                    // two hosts or two guests: ignore
       P.partner = { dev: m.from, name: m.name || (was && was.name) || null, at: now, role: m.role };
       if (P.partner.name && S().otherName !== P.partner.name && S().scenario === 'shared') { S().otherName = P.partner.name; window.save(); }
-      if (P.partner.name && P.partner.name === H.me() && S().loggedIn && !P.sameWarned) { P.sameWarned = true; toast('Both phones use the same account. Log in as AteLita on one of them.', 'info', 5000); }
+      if (P.partner.name && P.partner.name === H.me() && S().loggedIn && !P.sameWarned) { P.sameWarned = true; toast('Both phones use the same account. Log in as MangJuan on the joining phone.', 'info', 5000); }
       if (!was || P.lost) { P.lost = false; if (was) toast('Other phone reconnected', 'smartphone'); }
       if (P.role === 'host') { if (!was || m.need) publishState(true); }
       if (window.curScreen() === 'PAIR') window.rerender();
@@ -281,6 +285,7 @@
   ACT.pairCancel = () => { P.leave(); go('MODE'); };
   ACT.pairGo = () => {
     ACT.pickMode('shared');
+    S().loginUser = P.role === 'host' ? 'MangJun' : 'MangJuan'; window.save();   // demo accounts: host MangJun, joining phone MangJuan
     P.hostState = null; P.pend = null; P.joined = P.role === 'host';                // guest waits for the host's state
     if (P.role === 'guest' && P.cli && P.cli.ok) P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: 'guest', need: true, name: null }));
   };
@@ -296,7 +301,7 @@
         inner = '<div class="center" style="font-size:1.5rem;font-weight:800">Shared Batch</div><div class="center" style="opacity:.9;margin-top:-6px">Link two phones</div>' +
           '<button class="opt" data-act="pairHost"><span class="pic">' + ic('smartphone', 26) + '</span><span><b class="h3" style="display:block">Host</b><span class="p muted small">Show a code on this phone.</span></span></button>' +
           '<button class="opt" data-act="pairJoin"><span class="pic">' + ic('users', 26) + '</span><span><b class="h3" style="display:block">Join</b><span class="p muted small">Enter the code from the host phone.</span></span></button>' +
-          '<div class="small" style="opacity:.85;line-height:1.5">Both phones need internet. Log in with different accounts: MangJun and AteLita (PIN 123456).</div>';
+          '<div class="small" style="opacity:.85;line-height:1.5">Both phones need internet. Host logs in as MangJun, the joining phone as MangJuan (PIN 123456).</div>';
       } else if (r === 'guest-entry' || (r === 'guest' && !P.joined)) {
         const e = r === 'guest' ? P.code : (P.entry || '');
         const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];

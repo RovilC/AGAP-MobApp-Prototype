@@ -8,11 +8,13 @@
   const other = () => S().otherName || 'Ate Lita';
 
   const SB = (window.SB = {});
+  // Was this batch started on this phone? (device id when two phones are linked, else the operator name)
+  SB.mine = (bb) => !!bb && (bb.starterDev && window.PAIR && window.PAIR.role ? bb.starterDev === window.PAIR.dev : bb.starter === H.me());
   SB.homeId = () => {
     const s = S();
     if (!s.connected) return 'ST_WALANG_KONEKSYON';
     if (s.waiting) return s.waiting.kind === 'done' ? 'SB23' : 'SB24';
-    if (isOn()) return b().starter === H.me() ? 'SB20' : 'SB19';
+    if (isOn()) return SB.mine(b()) ? 'SB20' : 'SB19';
     if (s.lock) return s.lock.by === 'me' ? 'SB22' : 'SB21';
     return 'SB01';
   };
@@ -45,7 +47,7 @@
   const note = (icon, html) => '<div class="card soft mt8 listrow" style="padding:10px 12px"><span class="blue">' + ic(icon, 22) + '</span><span class="grow small">' + html + '</span></div>';
   const freshRow = () => '<div class="card flat listrow tap mt8" data-go="SB37" style="padding:8px 12px;min-height:44px"><span class="blue">' + ic('refresh', 20) + '</span><span class="grow small muted">I-refresh mula sa makina</span></div>';
   const homeBase = { bar: { brand: true }, nav: 'dash', live: true, back: null, keys: { X: 'S18' } };
-  const toastOnMount = (msg) => () => setTimeout(() => toast(msg, 'circle-check', 3200), 150);
+  const toastOnMount = (msg) => (fresh) => { if (fresh) setTimeout(() => toast(msg, 'circle-check', 3200), 150); };
   const plain = (html) => U.banner('warn', 'hand', '', html);
 
   /* ---------- Homes (same layout as the original Home) ---------- */
@@ -106,7 +108,7 @@
   }
   SC.SB14 = { name: 'SB14_Pangalan ng operator', bar: { brand: true }, back: null, body: () => nameView(false, S().opDraft || ''), actions: () => U.btn('NEXT', 'opNext'), mounted: () => { const i = document.getElementById('opIn'); if (i) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ACT.opNext(); }); } };
   SC.SB15 = { name: 'SB15_Pangalan – mali', bar: { brand: true }, back: 'SB14', body: () => nameView(true, S().opDraft || 'J'), actions: () => U.btn('NEXT', 'opNext') };
-  SC.SB16 = { name: 'SB16_Pangalan – maligayang pagdating', bar: { brand: true }, back: null, transient: true, body: () => nameView(false, S().operator || 'Mang Jun'), mounted: () => setTimeout(() => toast('Maligayang pagdating, ' + H.esc(S().operator || 'Mang Jun') + '!', 'circle-check', 1500), 50), after: [1600, () => go('03')] };
+  SC.SB16 = { name: 'SB16_Pangalan – maligayang pagdating', bar: { brand: true }, back: null, transient: true, body: () => nameView(false, S().operator || 'Mang Jun'), mounted: (fresh) => fresh && setTimeout(() => toast('Maligayang pagdating, ' + H.esc(S().operator || 'Mang Jun') + '!', 'circle-check', 1500), 50), after: [1600, () => go('03')] };
   ACT.opNext = () => { const i = document.getElementById('opIn'); const v = (i ? i.value : '').trim(); S().opDraft = v; window.save(); if (v.length < 2) return go('SB15', { replace: true }); S().operator = v; window.save(); go('SB16', { replace: true }); };
 
   /* ---------- Machine check / sync ---------- */
@@ -128,10 +130,10 @@
     keys: { L: () => { S().connected = false; window.save(); go('S04'); }, H: 'S05', D: 'S06', E: 'S07', X: 'S18' },
     enter: () => { if (!isOn()) go(SB.homeId(), { replace: true }); },
     body: () => (b() ? SC['15'].body() : ''),
-    actions: () => U.btn('Stop', 'sbAskStop', 'danger')
+    actions: () => (U.canStop() ? U.btn('Stop', 'sbAskStop', 'danger') : U.notMine())
   };
   const origAskStop = ACT.askStop; ACT.askStop = () => (S().scenario === 'shared' ? ACT.sbAskStop() : origAskStop());
-  ACT.sbAskStop = () => openOverlay(b() && b().starter === H.me() ? 'SB41' : 'SB06');
+  ACT.sbAskStop = () => { if (!U.canStop()) return U.denyStop(); openOverlay('SB41'); };
   SC.SB06 = { name: 'SB06_Ihinto ang batch ng iba?', sheet: () => { const bb = b() || { starter: other() }; return '<div class="stack"><div class="h1">Ihinto ang batch ni ' + bb.starter + '?</div><p class="p muted">Titigil ang pag-init. Makikita ito ng lahat.</p>' + U.btn('YES, STOP', 'doStop', 'dangerfill') + U.btn('No', 'close', 'secondary') + '</div>'; } };
   SC.SB41 = { name: 'SB41_Ihinto ang batch mo?', sheet: () => { const bb = b(); if (!bb) return ''; return '<div class="stack"><div class="h1">Ihinto ang batch mo?</div><p class="p muted">' + U.fishName(bb.fish) + ' • ' + H.kg(M.weight(bb)) + ' kg • ' + H.dur(bb.h) + '</p>' + U.btn('YES, STOP', 'doStop', 'dangerfill') + U.btn('No', 'close', 'secondary') + '</div>'; } };
 
@@ -162,7 +164,7 @@
   SC.SB38 = Object.assign({ name: 'SB38_Alisin ang isda – kuryente', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, body: () => removalView(false), actions: () => removalActions(false) }, remBase);
   SC.SB39 = Object.assign({ name: 'SB39_Alisin ang isda – biomass', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, body: () => removalView(true), actions: () => removalActions(true) }, remBase);
   SC.SB40 = Object.assign({ name: 'SB40_Alisin ang isda – biomass (naka-check)', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, enter: () => { S().remChecks = [true, true]; window.save(); rerender(); }, body: () => removalView(true), actions: () => removalActions(true) }, remBase);
-  SC.SB55 = Object.assign({ name: 'SB55_Naihinto ang batch (toast)', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, enter: () => { S().remChecks = [false, false]; window.save(); }, body: () => removalView(false), actions: () => removalActions(false), mounted: () => setTimeout(() => toast('Naihinto ang batch.', 'pause', 3000), 100) }, remBase);
+  SC.SB55 = Object.assign({ name: 'SB55_Naihinto ang batch (toast)', bar: { title: 'Alisin ang isda', back: () => go(SB.homeId()) }, enter: () => { S().remChecks = [false, false]; window.save(); }, body: () => removalView(false), actions: () => removalActions(false), mounted: (fresh) => fresh && setTimeout(() => toast('Naihinto ang batch.', 'pause', 3000), 100) }, remBase);
   ACT.remTick = (i) => { const c = S().remChecks; c[+i] = !c[+i]; window.save(); if (window.curScreen() === 'SB39' && c[0] && c[1]) return go('SB40', { replace: true }); rerender(); };
   ACT.askRemoved = () => openOverlay('SB09');
 
@@ -206,7 +208,7 @@
   };
   SC.SB49 = { name: 'SB49_Palitan ang pangalan – mali', base: '29', enter: () => { S().opErr = true; S().opDraft = S().opDraft || 'J'; window.save(); }, sheet: () => { S().opErr = true; return SC.SB48.sheet(); } };
   ACT.opSave = () => { const i = document.getElementById('opEdit'); const v = (i ? i.value : '').trim(); if (v.length < 2) { S().opErr = true; S().opDraft = v; window.save(); window.closeOverlay(); openOverlay('SB49'); return; } S().operator = v; S().opErr = false; window.save(); window.closeOverlay(); go('SB50'); };
-  SC.SB50 = Object.assign({}, SC['29'], { name: 'SB50_Na-save ang pangalan (toast)', mounted: () => setTimeout(() => toast('Napalitan ang pangalan.', 'circle-check'), 80) });
+  SC.SB50 = Object.assign({}, SC['29'], { name: 'SB50_Na-save ang pangalan (toast)', mounted: (fresh) => fresh && setTimeout(() => toast('Napalitan ang pangalan.', 'circle-check'), 80) });
 
   /* ---------- Alerts archive SB51 ---------- */
   SC.SB51 = {

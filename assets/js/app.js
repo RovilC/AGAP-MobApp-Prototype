@@ -45,7 +45,7 @@
   function freshState(scenario) {
     return {
       v: 3, scenario: scenario || null, screen: 'MODE',
-      accounts: [{ username: 'MangJun', phone: '09171234567', samahan: 'SUBAD', pin: '123456' }, { username: 'AteLita', phone: '09181234567', samahan: 'SUBAD', pin: '123456' }], loginUser: '',
+      accounts: [{ username: 'MangJun', phone: '09171234567', samahan: 'SUBAD', pin: '123456' }, { username: 'MangJuan', phone: '09181234567', samahan: 'SUBAD', pin: '123456' }], loginUser: '',
       machine: { door: 'closed', trays: true, sensors: true }, maint: { ash: false, glass: false, coil: false },
       loggedIn: false, remember: false, samahan: 'SUBAD', operator: '',
       loginAttempts: 0, lockUntil: 0, pin: '',
@@ -240,7 +240,7 @@
     const sh = S.scenario === 'shared' && window.SB ? SB.navMid() : null;
     const items = [['dash', 'house', 'Home', 'navDash'], ['rekord', 'history', 'Rekord', 'navRekord'], ['new', 'plus', sh ? sh.label : 'Bagong<br>Batch', 'navNew'], ['abiso', 'bell', 'Abiso', 'navAbiso'], ['more', 'menu', 'Iba pa', 'navMore']];
     return '<nav class="bnav">' + items.map((it) => {
-      if (it[0] === 'new') return '<button data-act="navNew" data-nav="new" class="' + (active === 'new' ? 'on' : '') + '"><span class="fab ' + (sh && sh.locked ? 'locked' : '') + '">' + ic(sh && sh.locked ? 'lock' : 'plus', 26, '', 2.2) + '</span><span class="mid">' + it[2] + '</span></button>';
+      if (it[0] === 'new') return '<button data-act="navNew" data-nav="new" class="' + (active === 'new' ? 'on' : '') + '"><span class="fab ' + (sh && sh.locked ? 'locked' : '') + (S.batch && S.batch.active ? ' busy' : '') + '">' + ic(sh && sh.locked ? 'lock' : 'plus', 26, '', 2.2) + '</span><span class="mid">' + it[2] + '</span></button>';
       return '<button data-act="' + it[3] + '" data-nav="' + it[0] + '" class="' + (active === it[0] ? 'on' : '') + '">' + ic(it[1], 24) + (it[0] === 'abiso' && unread ? '<span class="badge">' + unread + '</span>' : '') + '<span>' + it[2] + '</span></button>';
     }).join('') + '</nav>';
   }
@@ -277,7 +277,7 @@
       view.className = 'view ' + (def.cls || ''); view.innerHTML = html;
       const b = view.querySelector('.body'); if (b) b.scrollTop = scrollTop;
     }
-    if (def.mounted) def.mounted();
+    if (def.mounted) def.mounted(!!fresh);   // fresh = first draw after navigating here (not a live refresh)
     bindLogoPress();
   }
   window.rerender = () => render(false);
@@ -395,7 +395,7 @@
   };
   H.startBatch = (starter) => {
     const f = S.form || {};
-    S.batch = { active: true, fish: f.fish || 'Galunggong', initial: W0, target: f.target || STD_TARGET, temp: f.temp || SETPOINT, h: 0, mode: S.power === 'none' ? 'Biomass' : 'Electric', heat: 'on', starter: starter || H.me(), startedAt: Date.now() };
+    S.batch = { active: true, fish: f.fish || 'Galunggong', initial: W0, target: f.target || STD_TARGET, temp: f.temp || SETPOINT, h: 0, mode: S.power === 'none' ? 'Biomass' : 'Electric', heat: 'on', starter: starter || H.me(), startedAt: Date.now(), starterDev: (!starter || starter === H.me()) && window.PAIR && window.PAIR.role ? window.PAIR.dev : null };
     if (S.batch.mode === 'Biomass') S.batch.bioStart = 0;
     S.cooling = false; save();
     MC.send({ cmd: 'start', mode: S.batch.mode === 'Electric' ? 'electric' : 'biomass', setpoint: S.batch.temp });

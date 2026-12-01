@@ -178,7 +178,7 @@
     after: [1200, () => { const s = S(); const acc = H.findAccount(s.loginUser); if (acc && acc.pin === s.pin) { s.loginAttempts = 0; s.operator = acc.username; s.samahan = acc.samahan; save(); go('L08'); } else { s.loginAttempts++; save(); go('L04'); } }]
   });
   mkLogin('L08', 'L08_Login – tagumpay', {
-    mounted: () => { const t = document.createElement('div'); t.className = 'toast nonav'; t.style.bottom = '170px'; t.innerHTML = ic('circle-check', 22) + '<span>Maligayang pagdating, ' + H.esc(H.me()) + '!</span>'; document.getElementById('screen').appendChild(t); },
+    mounted: (fresh) => { if (!fresh) return; const t = document.createElement('div'); t.className = 'toast nonav'; t.style.bottom = '170px'; t.innerHTML = ic('circle-check', 22) + '<span>Maligayang pagdating, ' + H.esc(H.me()) + '!</span>'; document.getElementById('screen').appendChild(t); },
     after: [1000, () => { const s = S(); s.loggedIn = true; save(); if (s.scenario === 'shared' && !s.operator) return go('SB14'); go('03'); }]
   });
   ACT.noop = () => { };
@@ -346,12 +346,16 @@
         '<div class="m">' + ic('droplets', 24) + '<div class="l">Halumigmig</div><div class="v">' + M.hum(bb) + '%</div></div>' +
         '<div class="m">' + ic('clock', 24) + '<div class="l">Natitira</div><div class="v">' + H.durShort(M.remaining(bb)) + '</div></div>' +
         '<div class="m">' + ic('scale', 24) + '<div class="l">Timbang</div><div class="v">' + H.kg(M.weight(bb)) + ' kg</div></div></div>' +
-        '<div class="grid2 mt8">' + U.btn('Monitor', 'toMonitor') + U.btn('Stop', 'askStop', 'danger') + '</div>' + U.homeCards(true);
+        (U.canStop() ? '<div class="grid2 mt8">' + U.btn('Monitor', 'toMonitor') + U.btn('Stop', 'askStop', 'danger') + '</div>' : '<div class="mt8">' + U.btn('Monitor', 'toMonitor') + '</div>') + U.homeCards(true);
     }
   };
   ACT.toMonitor = () => go(H.monitorId());
   ACT.demoCut = () => { if (isOn() && S().power === 'grid') H.powerCut(true); };
-  ACT.askStop = () => window.openOverlay('ST_IHINTO');
+  // Shared Batch: only the phone that started the batch can stop it or decide what happens in an outage.
+  U.canStop = () => { const s = S(); return s.scenario !== 'shared' || !window.SB || !s.batch || window.SB.mine(s.batch); };
+  U.notMine = () => '<div class="center muted small" style="padding:4px 0">Si ' + H.esc((b() && b().starter) || '') + ' lang ang puwedeng magpasya sa batch na ito.</div>';
+  U.denyStop = () => toast('Si ' + ((b() && b().starter) || 'ang nagsimula') + ' lang ang puwedeng maghinto ng batch.', 'info');
+  ACT.askStop = () => { if (!U.canStop()) return U.denyStop(); window.openOverlay('ST_IHINTO'); };
   SC.ST_WALANG_KONEKSYON = {
     name: 'State_Walang koneksyon', bar: { title: 'Home' }, nav: 'dash', live: true, back: null,
     body: () => {
@@ -525,7 +529,7 @@
         '<div class="grid2 mt8"><button class="card soft tap" data-go="15A" style="height:64px;display:flex;align-items:center;justify-content:center;gap:8px"><span class="blue">' + ic('chart-line', 20) + '</span><b class="blue">Grap</b></button>' +
         '<button class="card soft tap" data-act="supplyTap" style="height:64px;display:flex;align-items:center;justify-content:center;gap:8px"><span class="blue">' + ic('plug-zap', 20) + '</span><b class="blue">Suplay</b></button></div>';
     },
-    actions: () => U.btn('Stop', 'askStop', 'danger')
+    actions: () => (U.canStop() ? U.btn('Stop', 'askStop', 'danger') : U.notMine())
   };
   ACT.supplyTap = () => {
     const bb = b();
@@ -591,14 +595,15 @@
   SC['18'] = {
     name: '18_Nawalan ng kuryente', bar: { title: 'Kuryente', back: () => go(H.monitorId()) }, live: true, back: () => go(H.monitorId()),
     body: () => U.hero('unplug', {}) + '<div class="mt12">' + U.chip('plug-zap', 'Walang kuryente', 'danger') + '</div><div class="h1 mt12">Nawalan ng kuryente</div><p class="p mt8">Huminto ang pag-init. Baterya muna ang gamit.</p>' + batCard(),
-    actions: () => U.btn('Next', ':19')
+    actions: () => (U.canStop() ? U.btn('Next', ':19') : U.notMine() + U.btn('Monitor', 'toMonitor'))
   };
   SC['19'] = {
     name: '19_Ituloy ang pagpapatuyo?', base: '18', scrimClose: false,
     sheet: () => '<div class="stack"><div class="h1" style="font-size:1.5rem">Ituloy ang pagpapatuyo?</div><p class="p">Gamitin ang init ng <b>araw (solar)</b> o <b>biomass</b>. Kung hindi, ihihinto ang batch at ise-save sa Rekord.</p>' + U.btn('YES, CONTINUE', 'bioYes') + U.btn('NO, STOP', 'bioNo', 'secondary') + '</div>'
   };
-  ACT.bioYes = () => { window.closeOverlay(); S().decision = 'continue'; save(); go('ALT'); };
+  ACT.bioYes = () => { if (!U.canStop()) return U.denyStop(); window.closeOverlay(); S().decision = 'continue'; save(); go('ALT'); };
   ACT.bioNo = () => {
+    if (!U.canStop()) return U.denyStop();
     window.closeOverlay(); S().decision = 'stop';
     const rec = H.stopBatch(H.me(), 'Nawalan ng kuryente'); if (!rec) return go(H.homeId());
     if (S().scenario === 'shared') { S().waiting = { kind: 'stopped', rec: rec }; save(); go('SB46'); }
@@ -664,9 +669,9 @@
   SC['23'] = {
     name: '23_Bumalik ang kuryente', bar: { title: 'Kuryente', back: () => go(H.monitorId()) }, back: () => go(H.monitorId()),
     body: () => U.hero('plug-zap', {}) + '<div class="mt12">' + U.chip('plug', 'May kuryente', 'ok') + '</div><div class="h1 mt12">Bumalik ang kuryente</div><p class="p mt8">Ibalik sa kuryente ang pag-init?</p>',
-    actions: () => U.btn('YES, USE ELECTRIC', 'useGrid') + U.btn('Not yet', 'notYetGrid', 'secondary')
+    actions: () => (U.canStop() ? U.btn('YES, USE ELECTRIC', 'useGrid') + U.btn('Not yet', 'notYetGrid', 'secondary') : U.notMine() + U.btn('Monitor', 'toMonitor'))
   };
-  ACT.useGrid = () => { const bb = b(); if (bb) { bb.mode = 'Electric'; bb.heat = 'on'; bb.drop = 0; MC.send({ cmd: 'start', mode: 'electric', setpoint: bb.temp }); } save(); toast('Kuryente na ulit ang gamit', 'plug'); go(bb ? H.monitorId() : H.homeId()); };
+  ACT.useGrid = () => { if (!U.canStop()) return U.denyStop(); const bb = b(); if (bb) { bb.mode = 'Electric'; bb.heat = 'on'; bb.drop = 0; MC.send({ cmd: 'start', mode: 'electric', setpoint: bb.temp }); } save(); toast('Kuryente na ulit ang gamit', 'plug'); go(bb ? H.monitorId() : H.homeId()); };
   ACT.notYetGrid = () => go(H.monitorId());
 
   /* ================= 24 Done ================= */

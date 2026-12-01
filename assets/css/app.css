@@ -381,3 +381,6 @@ input{font:inherit}
 .pairpad button:active{background:rgba(255,255,255,.3)}
 .btn.light{background:#fff;color:var(--blue)}
 .btn.ghostlight{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)}
+
+/* ---------- v3: + button is gray while a batch is running ---------- */
+.bnav .fab.busy{background:#aab4c3;box-shadow:none}

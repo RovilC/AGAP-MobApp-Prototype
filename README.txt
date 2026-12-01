@@ -55,7 +55,8 @@ SHARED BATCH (two phones)
   public relay as the remote controller.
   1. On both phones open the app and tap "Shared Batch".
   2. Phone 1 taps Host and shows a 4-digit code. Phone 2 taps Join and types the code.
-  3. Tap Continue on both. Log in with different accounts: MangJun / 123456 and AteLita / 123456.
+  3. Tap Continue on both. The host logs in as MangJun, the joining phone as MangJuan (PIN 123456).
+  Only the phone that started a batch can stop it or answer a power outage; the other phone monitors.
   The Host phone runs the machine (drying clock, setup lock, batch, power, records). Whatever one phone
   does (setting up, starting, stopping, answering a power outage, removing fish) appears on the other.
   The host's code is also its remote-controller code: enter it in controller.html to control both
