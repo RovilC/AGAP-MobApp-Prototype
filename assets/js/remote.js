@@ -24,7 +24,7 @@
     const SC = window.SCREENS;
     return JSON.stringify(Object.keys(SC).filter((k) => SC[k].name).map((k) => [k, SC[k].name]).sort((a, b) => a[1].localeCompare(b[1], 'en', { numeric: true })));
   }
-  const cli = new window.MiniMQTT({
+  const cli = new (window.MultiMQTT || window.MiniMQTT)({
     clientId: 'agap-phone-' + code + '-' + Math.random().toString(36).slice(2, 7),
     onStatus: (on) => { R.online = on; try { window.facRefreshRemote && window.facRefreshRemote(); } catch (e) { } },
     onConnect: () => { cli.subscribe(base + '/cmd'); cli.subscribe(mBase() + '/telemetry'); cli.publish(base + '/state', state()); cli.publish(mBase() + '/cmd', JSON.stringify({ cmd: 'ping' })); },
@@ -34,7 +34,7 @@
       let c; try { c = JSON.parse(msg); } catch (e) { return; }
       R.lastCmd = Date.now();
       const F = window.FACTRIGGERS;
-      if (c.t === 'fac') { if (F[c.k]) F[c.k](); else if (window.SCREENS[c.k]) window.go(c.k); }
+      if (c.t === 'fac') { if (F[c.k]) F[c.k](); else if (window.SCREENS[c.k]) window.go(c.k); if (window.PAIR) window.PAIR.relayFac(c.k); }
       else if (c.t === 'go' && window.SCREENS[c.s]) { if (window.SCREENS[c.s].sheet) window.openOverlay(c.s); else window.go(c.s); }
       else if (c.t === 'speed') { window.S.speed = c.v; window.save(); }
       else if (c.t === 'reset') { window.__resetDemo(); return; }

@@ -328,12 +328,10 @@
       const last = S().history[0];
       return U.dashCard() + offlineBanner() + powerBanner() + U.tempCard() +
         '<div class="mt12">' + U.btn('+ New Batch', 'navNew', 'primary', U.ready() ? '' : 'disabled') + '</div>' + U.homeCards(false) +
-        (last ? '<div class="card soft mt8 tap listrow" data-act="openLast" style="padding:12px"><span class="blue">' + ic('fish', 26) + '</span><span class="grow"><b class="small" style="color:var(--navy)">Huling batch · ' + U.fishName(last.fish) + '</b><div class="p mt4">' + H.kg(last.initial) + ' → ' + H.kg(last.final) + ' kg</div></span><span class="' + (last.status === 'done' ? 'okc' : 'dangerc') + ' small" style="font-weight:700;align-self:flex-end">' + (last.status === 'done' ? 'Tapos' : 'Inihinto') + '</span></div>' : '') +
-        '<div class="card soft mt8 tap listrow" data-act="startTut" style="padding:12px"><span class="blue">' + ic('play', 20) + '</span><span class="grow"><b style="color:var(--navy)">Paano gamitin</b></span><span class="blue">' + ic('chevron-right', 20) + '</span></div>';
+        (last ? '<div class="card soft mt8 tap listrow" data-act="openLast" style="padding:12px"><span class="blue">' + ic('fish', 26) + '</span><span class="grow"><b class="small" style="color:var(--navy)">Huling batch · ' + U.fishName(last.fish) + '</b><div class="p mt4">' + H.kg(last.initial) + ' → ' + H.kg(last.final) + ' kg</div></span><span class="' + (last.status === 'done' ? 'okc' : 'dangerc') + ' small" style="font-weight:700;align-self:flex-end">' + (last.status === 'done' ? 'Tapos' : 'Inihinto') + '</span></div>' : '');
     }
   };
   ACT.openLast = () => go('25');
-  ACT.startTut = () => go('S12_1');
   SC['06'] = {
     name: '06_Home – may batch', bar: { brand: true }, nav: 'dash', live: true, back: null, hotspot: 'demoCut',
     keys: { H: 'S05', D: 'S06', E: 'S07', X: 'S18' },
@@ -556,15 +554,13 @@
   U.notifItem = (n) => '<div class="notif ' + (n.unread ? 'unread t-' + (n.tone === 'critical' ? 'critical' : n.tone === 'warning' || n.tone === 'warn' ? 'warning' : 'info') : '') + '" data-act="openNotif" data-arg="' + n.id + '" style="cursor:pointer"><span class="ico">' + ic(n.icon || 'bell', 24) + '</span><div style="flex:1;min-width:0"><div class="t">' + H.esc(n.title) + '</div><div class="d">' + H.esc(n.desc) + '</div><div class="w">' + H.ago(n.at) + '</div></div>' + (n.unread ? '<span class="u"></span>' : '') + '</div>';
   SC['16'] = {
     name: '16_Abiso', bar: () => ({ title: 'Abiso', back: () => go(H.homeId()) }), nav: 'abiso', live: true, back: () => go(H.homeId()),
-    keys: { N: 'S14', P: 'S17' },
-    enter: () => { if (S().notifAllowed === null && !S().askedNotif) { S().askedNotif = true; save(); go('S17', { replace: true }); } },
+    keys: { N: 'S14' },
     body: () => {
       const list = S().notifs.slice(0, 5); const un = S().notifs.filter((n) => n.unread).length;
       if (!S().notifs.length) return '<div class="p muted center mt24">Walang abiso.</div>';
       return '<div class="row" style="justify-content:space-between">' + U.chip('bell', un ? un + ' bago' : 'Nabasa lahat', un ? 'blue' : '') + (un ? '<button class="link" style="width:auto;padding:0" data-act="readAll">Mark all read</button>' : '') + '</div>' +
         '<div class="legend mt8"><span><i class="lg-c"></i>Kritikal</span><span><i class="lg-w"></i>Kailangang pansinin</span><span><i class="lg-r"></i>Nabasa na</span></div>' +
-        '<div class="stack mt12" style="gap:10px">' + list.map(U.notifItem).join('') + '</div>' +
-        (S().notifAllowed === false ? '<div class="mt12">' + U.banner('warn', 'bell-off', 'Naka-off ang abiso', 'I-on para makatanggap ng babala.', ':S17') + '</div>' : '');
+        '<div class="stack mt12" style="gap:10px">' + list.map(U.notifItem).join('') + '</div>';
     },
     actions: () => (S().notifs.length > 5 ? U.btn('Older alerts', ':16A', 'secondary') : '')
   };
@@ -576,9 +572,6 @@
   ACT.openNotif = (id) => { const n = S().notifs.find((x) => x.id === id); if (!n) return; n.unread = false; save(); if (n.go && !n.seed) go(n.go); else rerender(); };
   ACT.readAll = () => { S().notifs.forEach((n) => (n.unread = false)); save(); rerender(); };
   SC.S14 = { name: 'S14_Walang bagong abiso', bar: { brand: true }, back: () => go(H.homeId()), body: () => U.hero('bell-off', { white: true }) + '<div class="h2 center mt16">Walang bagong abiso</div>', actions: () => U.btn('Back', 'goHome') };
-  SC.S17 = { name: 'S17_Payagan ang abiso', bar: { brand: true }, back: () => go(H.homeId()), body: () => U.hero('bell-ring', { white: true }) + '<div class="h2 center mt16">Payagan ang abiso?</div><div class="p muted center mt8">Mababalitaan ka tungkol sa init, kuryente, at kapag tuyo na ang isda.</div>', actions: () => U.btn('Allow', 'notifYes') + U.btn('Not now', 'notifNo', 'secondary') };
-  ACT.notifYes = () => { S().notifAllowed = true; S().askedNotif = true; save(); toast('Naka-on ang abiso', 'bell'); go(S().tutorialSeen ? '16' : 'S12_1'); };
-  ACT.notifNo = () => { S().notifAllowed = false; S().askedNotif = true; save(); go(S().tutorialSeen ? '16' : 'S12_1'); };
 
   /* ================= 17 Cooling ================= */
   SC['17'] = {
@@ -757,32 +750,10 @@
   };
   ACT.batOk = () => go(isOn() ? H.monitorId() : H.homeId());
 
-  /* ================= S12 Tutorial ================= */
-  const TUT = [['dash', 'house', 'Home', 'Lagay ng makina at temperature.'], ['new', 'plus', 'Bagong Batch', 'Dito magsimula ng pagpapatuyo.'], ['abiso', 'bell', 'Abiso', 'Mga babala at balita.'], ['rekord', 'history', 'Rekord', 'Mga nakaraang batch.']];
-  [1, 2, 3, 4].forEach((n) => {
-    const t = TUT[n - 1];
-    SC['S12_' + n] = {
-      name: 'S12_Tutorial ' + n + ' – ' + t[2], bar: { brand: true }, nav: 'dash', back: n > 1 ? 'S12_' + (n - 1) : '05',
-      body: () => SC['05'].body(),
-      mounted: () => {
-        const scr = document.getElementById('screen'); const navBtn = scr.querySelector('.bnav [data-nav="' + t[0] + '"]');
-        const r = navBtn.getBoundingClientRect(), sr = scr.getBoundingClientRect(), sc = sr.width / scr.offsetWidth;
-        const sp = document.createElement('div'); sp.className = 'spot';
-        sp.innerHTML = '<div class="shade"></div><div class="ring2" style="left:' + ((r.left - sr.left) / sc - 2) + 'px;top:' + ((r.top - sr.top) / sc - 2) + 'px;width:' + (r.width / sc + 4) + 'px;height:' + (r.height / sc + 4) + 'px"></div>' +
-          '<button data-act="tutNext" style="position:absolute;left:' + ((r.left - sr.left) / sc) + 'px;top:' + ((r.top - sr.top) / sc) + 'px;width:' + (r.width / sc) + 'px;height:' + (r.height / sc) + 'px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;color:var(--blue);font-size:11px;font-weight:700;padding-bottom:8px">' + ic(t[1], 24) + '<span>' + t[2].replace(' ', '<br>') + '</span></button>' +
-          '<div class="tip">' + U.hero(t[1], { size: 'm', deco: false }) + '<div class="h2 mt12">' + t[2] + '</div><div class="blue mt8">Hakbang ' + n + ' sa 4</div><p class="p mt16">' + t[3] + '</p><div class="mt24">' + U.btn(n === 4 ? 'GET STARTED' : 'Next', 'tutNext') + '</div><div class="grid2 mt12">' + U.btn('Back', 'tutBack', 'secondary') + U.btn('Skip', 'tutSkip', 'ghost') + '</div></div>';
-        scr.querySelector('.view').appendChild(sp);
-      }
-    };
-  });
-  ACT.tutNext = () => { const n = +window.curScreen().split('_')[1]; if (n >= 4) return ACT.tutSkip(); go('S12_' + (n + 1), { replace: true }); };
-  ACT.tutBack = () => { const n = +window.curScreen().split('_')[1]; go(n > 1 ? 'S12_' + (n - 1) : H.homeId(), { replace: true }); };
-  ACT.tutSkip = () => { S().tutorialSeen = true; save(); go(H.homeId()); };
-
   /* ================= 27–30 Help, Guide, Settings, More ================= */
   SC['27'] = {
     name: '27_Tulong', bar: { title: 'Tulong', back: '30' }, nav: 'more', back: '30',
-    body: () => '<div class="stack" style="gap:12px">' + [['fish', 'Magsimula ng batch', 'startTut'], ['unplug', 'Pag nawalan ng kuryente', 'helpPower'], ['flame', 'Paggamit ng biomass', ':28'], ['thermometer', 'Limit ng temperature', 'helpTemp'], ['shield-check', 'Kaligtasan', ':28']].map((x) => '<div class="card tap listrow" ' + (x[2][0] === ':' ? 'data-go="' + x[2].slice(1) + '"' : 'data-act="' + x[2] + '"') + ' style="padding:12px"><span style="width:40px;height:40px;border-radius:12px;background:var(--pale);display:flex;align-items:center;justify-content:center" class="blue">' + ic(x[0], 24) + '</span><b class="grow" style="color:var(--text)">' + x[1] + '</b><span class="muted">' + ic('chevron-right', 20) + '</span></div>').join('') +
+    body: () => '<div class="stack" style="gap:12px">' + [['unplug', 'Pag nawalan ng kuryente', 'helpPower'], ['flame', 'Paggamit ng biomass', ':28'], ['thermometer', 'Limit ng temperature', 'helpTemp'], ['shield-check', 'Kaligtasan', ':28']].map((x) => '<div class="card tap listrow" ' + (x[2][0] === ':' ? 'data-go="' + x[2].slice(1) + '"' : 'data-act="' + x[2] + '"') + ' style="padding:12px"><span style="width:40px;height:40px;border-radius:12px;background:var(--pale);display:flex;align-items:center;justify-content:center" class="blue">' + ic(x[0], 24) + '</span><b class="grow" style="color:var(--text)">' + x[1] + '</b><span class="muted">' + ic('chevron-right', 20) + '</span></div>').join('') +
       U.btn(ic('phone', 20) + 'Call admin', 'callAdmin2', 'secondary') + '</div>'
   };
   ACT.helpPower = () => window.openOverlay('HELP_POWER');

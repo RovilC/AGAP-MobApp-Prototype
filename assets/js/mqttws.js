@@ -12,7 +12,7 @@
   function MiniMQTT(o) {
     this.o = o; this.i = 0; this.subs = []; this.pid = 1; this.ok = false; this.closed = false;
     const q = /[?&]broker=([^&]+)/.exec(location.search);
-    this.brokers = q ? [decodeURIComponent(q[1])] : BROKERS;
+    this.brokers = o.brokers || (q ? [decodeURIComponent(q[1])] : BROKERS);
     this.connect();
   }
   MiniMQTT.prototype.status = function (on) { if (this.o.onStatus) this.o.onStatus(on, this.brokers[this.i % this.brokers.length]); };
@@ -71,5 +71,32 @@
   };
   MiniMQTT.prototype.end = function () { this.closed = true; clearInterval(this.ping); clearTimeout(this.rt); try { this.ws.close(); } catch (e) { } };
   window.MiniMQTT = MiniMQTT;
+
+  /* Connects to ALL relays at once, so two devices meet as long as they share any one of them
+     (a phone on mobile data may reach only some public relays). Publishes go to every connected relay;
+     duplicate incoming messages (same topic + payload within 3 s) are dropped. Same interface as MiniMQTT. */
+  function MultiMQTT(o) {
+    const q = /[?&]broker=([^&]+)/.exec(location.search);
+    const list = o.brokers || (q ? decodeURIComponent(q[1]).split(',') : BROKERS);
+    const seen = new Map(), self = this;
+    this.o = o;
+    this.clients = list.map((url, i) => new MiniMQTT({
+      brokers: [url], clientId: o.clientId + '-' + i,
+      onStatus: () => { if (o.onStatus) o.onStatus(self.ok, self.count()); },
+      onConnect: () => { if (o.onConnect) o.onConnect(); },
+      onMessage: (t, m) => {
+        const k = t + '|' + m, now = Date.now();
+        if (seen.has(k) && now - seen.get(k) < 3000) return;
+        seen.set(k, now); if (seen.size > 300) { for (const [x, at] of seen) if (now - at > 3000) seen.delete(x); }
+        if (o.onMessage) o.onMessage(t, m);
+      }
+    }));
+  }
+  Object.defineProperty(MultiMQTT.prototype, 'ok', { get: function () { return this.clients.some((c) => c.ok); } });
+  MultiMQTT.prototype.count = function () { return this.clients.filter((c) => c.ok).length; };
+  MultiMQTT.prototype.subscribe = function (t) { this.clients.forEach((c) => c.subscribe(t)); };
+  MultiMQTT.prototype.publish = function (t, m) { let any = false; this.clients.forEach((c) => { if (c.publish(t, m)) any = true; }); return any; };
+  MultiMQTT.prototype.end = function () { this.clients.forEach((c) => c.end()); };
+  window.MultiMQTT = MultiMQTT;
   window.AGAP_TOPIC = (code) => 'agap-proto-rovilc/v1/' + code;
 })();

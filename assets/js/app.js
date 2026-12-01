@@ -50,7 +50,7 @@
       loggedIn: false, remember: false, samahan: 'SUBAD', operator: '',
       loginAttempts: 0, lockUntil: 0, pin: '',
       connType: 'wifi', connected: false, source: 'live', machineId: 'AGAP-001',
-      notifAllowed: null, tutorialSeen: false,
+
       power: 'grid', battery: 76,
       batch: null, cooling: false, lastDone: null,
       history: seedHistory(), notifs: seedNotifs(),
@@ -309,7 +309,6 @@
   function notify(n) {
     const item = Object.assign({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 5), at: Date.now(), unread: true, tone: 'info' }, n);
     S.notifs.unshift(item); if (S.notifs.length > 40) S.notifs.length = 40; save();
-    if (S.notifAllowed === false) { rerenderSoft(); return item; }
     const scr = $screen();
     scr.querySelectorAll('.headsup').forEach((e) => e.remove());
     const el = document.createElement('div');
@@ -457,7 +456,7 @@
       'Chamber: <b>' + (r.ok ? r.v + '°C' + (r.limit ? ' · LIMIT' : r.warn ? ' · near max' : '') : r.err) + '</b> · source <b>' + (MC.live() ? 'LIVE machine' : 'SIMULATED') + '</b><br>' +
       'Machine data: <b>' + (MC.live() ? 'live · last ' + H.secAgo(MC.lastAt) : MC.wantLive() ? 'no live data → simulated' : 'simulated') + '</b><br>' +
       'Power: <b>' + (S.power === 'grid' ? 'on' : 'OUTAGE') + '</b> · battery <b>' + Math.round(S.battery) + '%</b><br>' +
-      'Remote code: <b style="font-size:15px;letter-spacing:2px">' + (window.REMOTE ? REMOTE.code : '—') + '</b> · ' + (window.REMOTE && REMOTE.online ? '<b style="color:#6ee7a8">online</b>' : '<span style="color:#f6b26b">offline</span>') + '<br>' +
+      'Remote code: <b style="font-size:15px;letter-spacing:2px">' + (window.PAIR && PAIR.role === 'guest' && PAIR.active() ? PAIR.code + '</b> (host phone)<b>' : window.REMOTE ? REMOTE.code : '—') + '</b> · ' + (window.REMOTE && REMOTE.online ? '<b style="color:#6ee7a8">online</b>' : '<span style="color:#f6b26b">offline</span>') + '<br>' +
       (S.scenario === 'shared' ? 'Setup lock: <b>' + (S.lock ? (S.lock.by === 'me' ? 'this phone' : S.otherName) : 'free') + '</b>' + (S.waiting ? ' · waiting for fish removal (' + S.waiting.kind + ')' : '') : '');
   }
   function facRefresh() { if (document.getElementById('fac').classList.contains('open')) facStat(); }
@@ -479,7 +478,7 @@
       fb('Too hot', 'S05', 'H') + fb('Door open', 'S06', 'D') + fb('Machine problem', 'S07', 'E') + fb('Emergency stop', 'emer') +
       fb('Connection lost', 'lost', 'L') + fb('Session expired', 'S18', 'X') +
       fb('Start will fail', 'failStart', S.failStart ? 'ON' : 'off · F', S.failStart ? 'on' : '') +
-      fb('No records', 'nohist', S.noHistory ? 'ON' : 'off', S.noHistory ? 'on' : '') + fb('No new alerts', 'S14', 'N') + fb('Allow alerts', 'S17', 'P') +
+      fb('No records', 'nohist', S.noHistory ? 'ON' : 'off', S.noHistory ? 'on' : '') + fb('No new alerts', 'S14', 'N') +
       '</div>' +
       (shared && window.PAIR && PAIR.role ? '<h4>Linked phones (' + (PAIR.role === 'host' ? 'Host' : 'Join') + ' · code ' + PAIR.code + ')</h4><div class="grid">' + fb('Unlink phones', 'unlink', PAIR.partner ? 'with ' + PAIR.partnerName() : 'no partner yet', 'hot') + '</div>' : '') +
       (shared && !(window.PAIR && PAIR.role) ? '<h4>Simulated other phone (' + S.otherName + ')</h4><div class="grid">' +
@@ -492,7 +491,7 @@
       '<h4>Go to screen</h4><select id="facJump"><option value="">— choose —</option>' + allScreens.map((k) => '<option value="' + k + '">' + H.esc(SCREENS[k].name) + '</option>').join('') + '</select>' +
       '<h4>Demo</h4><div class="grid">' + fb('Change scenario', 'mode', 'back to start') + fb('Reset demo', 'reset', 'clears saved data', 'hot') + '</div>' +
       '<h4>Keyboard shortcuts</h4><div class="kbd"><code>`</code> or <code>F2</code> open/close · <code>Esc</code> back<br>' +
-      '<code>H</code> too hot · <code>D</code> door open · <code>E</code> machine problem · <code>L</code> connection lost · <code>X</code> session expired · <code>A</code> batch running · <code>V</code> invalid values · <code>F</code> start fails · <code>R</code> records not found · <code>N</code> no alerts · <code>P</code> allow alerts<br>' +
+      '<code>H</code> too hot · <code>D</code> door open · <code>E</code> machine problem · <code>L</code> connection lost · <code>X</code> session expired · <code>A</code> batch running · <code>V</code> invalid values · <code>F</code> start fails · <code>R</code> records not found · <code>N</code> no alerts<br>' +
       'On a phone: long-press the logo, or tap the clock 3 times.<br>Hidden hotspot: top-right of Home during a batch = instant outage.</div>';
     facStat();
     document.getElementById('facSpeed').onchange = (e) => { S.speed = e.target.value; save(); facStat(); };
@@ -501,6 +500,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-fac]'); if (!b) return;
     const a = b.dataset.fac; const fn = FAC[a]; if (fn) fn(); else if (SCREENS[a]) go(a);
+    if (window.PAIR) window.PAIR.relayFac(a);
     facBuild();
   });
   const FAC = (window.FAC = {

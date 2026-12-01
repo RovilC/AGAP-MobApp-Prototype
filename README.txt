@@ -58,7 +58,11 @@ SHARED BATCH (two phones)
   3. Tap Continue on both. Log in with different accounts: MangJun / 123456 and AteLita / 123456.
   The Host phone runs the machine (drying clock, setup lock, batch, power, records). Whatever one phone
   does (setting up, starting, stopping, answering a power outage, removing fish) appears on the other.
-  Power outages can be triggered from either phone's facilitator panel. To unlink: facilitator panel ->
+  The host's code is also its remote-controller code: enter it in controller.html to control both
+  phones. Machine events (outage, power back, low battery, alarms) triggered from either phone's
+  facilitator panel or the controller appear on both phones.
+  Tips if linking is slow: keep both screens on with the app open; the pairing screen shows how many
+  relays each phone reached (they only need one in common). To unlink: facilitator panel ->
   "Unlink phones", or choose a demo again.
 
 DEMO MODES

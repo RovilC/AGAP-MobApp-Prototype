@@ -173,9 +173,25 @@
     P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: P.role, name: S().loggedIn ? H.me() : null }));
   }
 
+  /* ---------- facilitator / remote-controller events reach both phones ----------
+     Machine events (outage, low battery, alarms…) run on the phone where they were triggered and are
+     passed to the partner, which runs the same trigger. Clock controls only matter on the host. */
+  const MACHINE = ['cut', 'back', 'lowbat', 'drop', 'emer', 'S05', 'S06', 'S07', 'simOver', 'simHw'];
+  const CLOCK = ['finish', 'skip1'];
+  P.relayFac = (k) => {
+    if (!P.active() || P.relaying || !P.cli || !P.cli.ok) return;
+    if (MACHINE.indexOf(k) >= 0 || (CLOCK.indexOf(k) >= 0 && P.role === 'guest'))
+      P.cli.publish(topic('fac'), JSON.stringify({ from: dev, k: k, id: Math.random().toString(36).slice(2) }));
+  };
+  function runFac(k) {
+    const F = window.FACTRIGGERS; P.relaying = true;
+    try { if (F[k]) F[k](); else if (SC[k]) go(k); } finally { P.relaying = false; }
+  }
+
   function onMessage(t, msg) {
     let m; try { m = JSON.parse(msg); } catch (e) { return; }
     if (!m || m.from === dev) return;
+    if (t === topic('fac')) { if (P.active()) runFac(m.k); return; }
     if (t === topic('hello')) {
       const was = P.partner, now = Date.now();
       if (m.role === P.role) return;                                    // two hosts or two guests: ignore
@@ -198,10 +214,10 @@
   function connect() {
     if (P.cli) P.cli.end();
     if (!window.MiniMQTT || !P.code) return;
-    P.cli = new window.MiniMQTT({
+    P.cli = new (window.MultiMQTT || window.MiniMQTT)({
       clientId: 'agap-pair-' + dev + '-' + Math.random().toString(36).slice(2, 6),
-      onStatus: (on) => { P.online = on; if (window.curScreen() === 'PAIR') window.rerender(); },
-      onConnect: () => { ['hello', 'state', 'patch'].forEach((k) => P.cli.subscribe(topic(k))); hello(); if (P.role === 'guest') P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: 'guest', need: true, name: null })); },
+      onStatus: (on, n) => { P.online = on; P.relays = n || (on ? 1 : 0); if (window.curScreen() === 'PAIR') window.rerender(); },
+      onConnect: () => { ['hello', 'state', 'patch', 'fac'].forEach((k) => P.cli.subscribe(topic(k))); hello(); if (P.role === 'guest') P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: 'guest', need: true, name: null })); },
       onMessage: onMessage
     });
   }
@@ -227,12 +243,13 @@
   try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved && saved.role && /^\d{4}$/.test(saved.code)) { P.start(saved.role, saved.code); P.joined = saved.role === 'host'; } } catch (e) { }
 
   /* ---------- PAIR screen (from the demo picker) ---------- */
-  ACT.pairHost = () => { P.start('host', String(Math.floor(1000 + Math.random() * 9000))); window.rerender(); };
+  // The host reuses its remote-controller code, so one code links the phones AND the controller.
+  ACT.pairHost = () => { P.start('host', (window.REMOTE && /^\d{4}$/.test(window.REMOTE.code)) ? window.REMOTE.code : String(Math.floor(1000 + Math.random() * 9000))); window.rerender(); };
   ACT.pairJoin = () => { P.role = 'guest-entry'; P.entry = ''; window.rerender(); };
   ACT.pairKey = (k) => {
     if (k === 'del') P.entry = (P.entry || '').slice(0, -1);
     else if ((P.entry || '').length < 4) P.entry = (P.entry || '') + k;
-    if (P.entry.length === 4 && k !== 'del') P.start('guest', P.entry);
+    if (P.entry.length === 4 && k !== 'del') { P.start('guest', P.entry); P.joinAt = Date.now(); }
     window.rerender();
   };
   ACT.pairCancel = () => { P.leave(); go('MODE'); };
@@ -243,6 +260,7 @@
   };
   ACT.pairUnlink = () => { P.leave(); toast('Phones unlinked', 'smartphone'); window.facRender && window.facRender(); };
 
+  const relayLine = () => '<div class="small center" style="opacity:.75">Relays connected: ' + (P.relays || 0) + ' of 3</div>';
   SC.PAIR = {
     name: '— Shared Batch: link 2 phones', light: true, back: () => ACT.pairCancel(), keys: { Escape: () => ACT.pairCancel() },
     raw: () => {
@@ -258,12 +276,14 @@
         const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
         inner = '<div class="center" style="font-size:1.25rem;font-weight:800">Enter the code</div>' +
           '<div class="paircode">' + [0, 1, 2, 3].map((i) => '<span>' + (e[i] || '') + '</span>').join('') + '</div>' +
-          (r === 'guest' ? '<div class="center pairstat">' + (P.online ? '<span class="spinner s"></span> Looking for the host…' : '<span class="spinner s"></span> Connecting to the internet…') + '</div>'
+          (r === 'guest' ? '<div class="center pairstat">' + (P.online ? '<span class="spinner s"></span> Looking for the host…' : '<span class="spinner s"></span> Connecting to the internet…') + '</div>' + relayLine() +
+            (P.joinAt && Date.now() - P.joinAt > 15000 ? '<div class="small center" style="opacity:.9;line-height:1.5">Host not found yet. Check the code, and keep the host phone\'s screen on with the app open.</div>' : '')
             : '<div class="pairpad">' + keys.map((k) => k ? '<button data-act="pairKey" data-arg="' + k + '">' + (k === 'del' ? ic('del', 22) : k) + '</button>' : '<span></span>').join('') + '</div>');
       } else if (r === 'host') {
         inner = '<div class="center" style="font-size:1.25rem;font-weight:800">This phone\'s code</div>' +
           '<div class="paircode big">' + P.code.split('').map((d) => '<span>' + d + '</span>').join('') + '</div>' +
-          '<div class="center pairstat">' + (!P.online ? '<span class="spinner s"></span> Connecting to the internet…' : partner ? ic('circle-check', 20) + ' Other phone connected' : '<span class="spinner s"></span> Waiting for the other phone…') + '</div>';
+          '<div class="center pairstat">' + (!P.online ? '<span class="spinner s"></span> Connecting to the internet…' : partner ? ic('circle-check', 20) + ' Other phone connected' : '<span class="spinner s"></span> Waiting for the other phone…') + '</div>' + relayLine() +
+          '<div class="small center" style="opacity:.85;line-height:1.5">Use this same code in controller.html to control both phones.</div>';
       }
       if (P.role === 'guest' && P.joined) inner = '<div class="center pairstat" style="margin-top:40px">' + ic('circle-check', 22) + ' Connected to the host · code ' + P.code + '</div>';
       const ready = (P.role === 'host' && partner) || (P.role === 'guest' && P.joined);

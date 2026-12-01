@@ -148,7 +148,7 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
     if (cli) cli.end();
     last = null; base = AGAP_TOPIC(code);
     $('stat').className = 'stat muted'; $('stat').textContent = 'Waiting for the phone with code ' + code + '…';
-    cli = new MiniMQTT({
+    cli = new (window.MultiMQTT || MiniMQTT)({
       clientId: 'agap-ctrl-' + Math.random().toString(36).slice(2, 9),
       onStatus: render,
       onConnect: () => { cli.subscribe(base + '/state'); cli.subscribe(base + '/list'); cli.publish(base + '/cmd', JSON.stringify({ t: 'list' })); },
