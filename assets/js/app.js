@@ -85,7 +85,7 @@
   const MC = (window.MC = { t: null, lastAt: 0, prev: {}, offlineNotified: false, sim: { t: 55, latched: false, over: 0, hw: false } });
   // Live = real Raspberry Pi data arriving (within 10 s). Otherwise the app stays connected and uses the
   // clearly-labelled simulated reading, switching to live automatically when telemetry arrives.
-  MC.wantLive = () => S.source !== 'sim';
+  MC.wantLive = () => S.source !== 'sim' && S.scenario !== 'shared';   // Shared Batch always uses the simulated chamber
   MC.live = () => MC.wantLive() && MC.lastAt > 0 && Date.now() - MC.lastAt < 10000;
   MC.online = () => true;
   /** Current chamber reading. {ok, v, heater, limit, warn, err, sim} */

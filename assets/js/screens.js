@@ -114,7 +114,12 @@
   ACT.pickPair = () => { if (window.PAIR) window.PAIR.leave(); go('PAIR'); };
   ACT.pickMode = (m) => {
     if (m === 'orig' && window.PAIR && window.PAIR.role) window.PAIR.leave();
-    const keep = { settings: S().settings, speed: S().speed, source: S().source, accounts: S().accounts };
+    // Shared Batch: both phones run the same simulated chamber, so a Raspberry Pi left running on the
+    // public relay (e.g. reporting an 80 °C trip because its thermal-switch input isn't wired) can't
+    // show alarms on just one phone. Single phone keeps its own Live / Simulated choice.
+    const single = S().scenario === 'shared' ? (S().sourceSingle || 'live') : S().source;
+    const keep = { settings: S().settings, speed: S().speed, source: m === 'shared' ? 'sim' : single, sourceSingle: single, accounts: S().accounts };
+    if (m === 'shared' && window.MC) { MC.t = null; MC.lastAt = 0; MC.sim.hw = false; MC.sim.latched = false; MC.sim.over = 0; }
     const seed = window.__fresh(m).accounts || [];
     seed.forEach((a) => { if (!keep.accounts.some((x) => x.username.toLowerCase() === a.username.toLowerCase())) keep.accounts.push(a); });
     const fresh = JSON.parse(JSON.stringify(window.__fresh(m)));
