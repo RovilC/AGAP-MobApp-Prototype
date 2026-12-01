@@ -22,7 +22,7 @@
   const P = (window.PAIR = { role: null, code: null, dev: dev, partner: null, online: false, seq: 0, pid: 0, ack: 0, pending: {}, cli: null, joined: false });
   P.active = () => !!P.role && S().scenario === 'shared';
   P.follower = () => P.role === 'guest' && P.active();
-  P.partnerName = () => (P.partner && P.partner.name) || 'kasama';
+  P.partnerName = () => (P.partner && P.partner.name) || S().otherName || 'kasama';
   const topic = (k) => 'agap-proto-rovilc/v1/pair/' + P.code + '/' + k;
 
   /* ---------- wire format (lock owner is a device id, batch without per-phone bookkeeping) ---------- */
@@ -36,6 +36,19 @@
   }
   const toLocalLock = (l) => (l ? { by: l.by === dev ? 'me' : 'other', at: l.at, dev: l.by } : null);
   const view = () => { const s = S(); return JSON.parse(JSON.stringify({ batch: s.batch, lock: s.lock, waiting: s.waiting, power: s.power, history: s.history })); };
+
+  // Comparable form of a shared field: ignores differences that are only cosmetic (lock display name,
+  // record order), so the guest only re-sends real changes.
+  function norm(k, v) {
+    if (v == null) return 'null';
+    if (k === 'lock') return JSON.stringify({ by: v.by, at: v.at });
+    if (k === 'history') return JSON.stringify(v.map((r) => r.id + ':' + r.status).sort());
+    if (k === 'battery') return String(Math.round(v));
+    return JSON.stringify(v);
+  }
+  // Patch ids grow with time, so they keep increasing after a page reload.
+  let pidSeq = 0;
+  const newPid = () => Date.now() * 100 + (pidSeq = (pidSeq + 1) % 100);
 
   function mergeHistory(local, incoming) {
     const out = (incoming || []).slice(); const ids = new Set(out.map((r) => r.id));
@@ -123,7 +136,7 @@
 
   /* ---------- host: accept a guest patch ---------- */
   function onPatch(m) {
-    if (m.pid <= P.ack) return;
+    if (m.pid <= P.ack) { publishState(true); return; }      // already applied: re-confirm
     const s = S(), prev = view(), set = m.set || {};
     Object.keys(set).forEach((k) => {
       if (SHARED.indexOf(k) < 0) return;
@@ -138,11 +151,12 @@
   }
   /* ---------- guest: take the host's state ---------- */
   function onState(m) {
-    const s = S(), prev = view(), st = m.s || {};
-    Object.keys(P.pending).forEach((pid) => { if (+pid <= (m.ack || 0)) delete P.pending[pid]; });
-    const held = new Set(); Object.values(P.pending).forEach((keys) => keys.forEach((k) => held.add(k)));
+    const prev = view(), st = m.s || {}, pd = P.pend;
+    if (pd && (m.ack || 0) >= pd.pid) P.pend = null;                       // host has our latest change
+    const held = P.pend && Date.now() - P.pend.first < 6000 ? new Set(P.pend.keys) : new Set();
+    if (P.pend && !held.size) P.pend = null;                               // not confirmed in 6 s: host wins
     SHARED.forEach((k) => { if (!held.has(k) && k in st) setField(k, st[k], true); });
-    P.base = JSON.stringify(wire()); window.save();
+    P.hostState = st; window.save();
     events(prev, view()); window.rerender && window.rerender();
   }
 
@@ -158,19 +172,24 @@
     lastSent = j; lastNoClock = nc; lastBeat = now;
     P.cli.publish(topic('state'), JSON.stringify({ from: dev, seq: ++P.seq, ack: P.ack, s: w }));
   }
+  // Guest: send every field that differs from the host's last state (a cumulative patch). It is re-sent
+  // until the host confirms it, so a lost message or a reload cannot leave the phones out of step.
   function guestPoll() {
-    if (!P.cli || !P.cli.ok || !P.joined) return;
-    const w = wire(), j = JSON.stringify(w);
-    if (P.base == null || j === P.base) return;
-    const base = JSON.parse(P.base), set = {}, keys = [];
-    SHARED.forEach((k) => { if (JSON.stringify(w[k]) !== JSON.stringify(base[k])) { set[k] = w[k]; keys.push(k); } });
-    if (!keys.length) return;
-    P.base = j; const pid = ++P.pid; P.pending[pid] = keys;
-    P.cli.publish(topic('patch'), JSON.stringify({ from: dev, pid: pid, set: set }));
+    if (!P.cli || !P.cli.ok || !P.joined || !P.hostState) return;
+    const w = wire(), hs = P.hostState, set = {}, keys = [];
+    SHARED.forEach((k) => { if (norm(k, w[k]) !== norm(k, hs[k])) { set[k] = w[k]; keys.push(k); } });
+    if (!keys.length) { P.pend = null; return; }
+    const sig = JSON.stringify(set), now = Date.now();
+    if (P.pend && P.pend.sig === sig && now - P.pend.sent < 1200) return;
+    if (P.pend && P.pend.sig === sig && now - P.pend.first >= 6000) return;   // gave up; host state wins
+    const first = P.pend && P.pend.keys.join() === keys.join() ? P.pend.first : now;
+    P.pend = { pid: newPid(), keys: keys, sig: sig, sent: now, first: first };
+    P.cli.publish(topic('patch'), JSON.stringify({ from: dev, pid: P.pend.pid, set: set }));
   }
   function hello() {
     if (!P.cli || !P.cli.ok) return;
-    P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: P.role, name: S().loggedIn ? H.me() : null }));
+    // a guest that has not received the host's state yet keeps asking for it
+    P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: P.role, name: S().loggedIn ? H.me() : null, need: P.role === 'guest' && !P.joined }));
   }
 
   /* ---------- facilitator / remote-controller events reach both phones ----------
@@ -180,8 +199,11 @@
   const CLOCK = ['finish', 'skip1'];
   P.relayFac = (k) => {
     if (!P.active() || P.relaying || !P.cli || !P.cli.ok) return;
-    if (MACHINE.indexOf(k) >= 0 || (CLOCK.indexOf(k) >= 0 && P.role === 'guest'))
-      P.cli.publish(topic('fac'), JSON.stringify({ from: dev, k: k, id: Math.random().toString(36).slice(2) }));
+    if (MACHINE.indexOf(k) >= 0 || (CLOCK.indexOf(k) >= 0 && P.role === 'guest')) {
+      const msg = JSON.stringify({ from: dev, k: k, id: Math.random().toString(36).slice(2) });
+      P.cli.publish(topic('fac'), msg);
+      setTimeout(() => { if (P.cli) P.cli.publish(topic('fac'), msg); }, 800);   // sent twice; receiver ignores repeats
+    }
   };
   function runFac(k) {
     const F = window.FACTRIGGERS; P.relaying = true;
@@ -191,7 +213,11 @@
   function onMessage(t, msg) {
     let m; try { m = JSON.parse(msg); } catch (e) { return; }
     if (!m || m.from === dev) return;
-    if (t === topic('fac')) { if (P.active()) runFac(m.k); return; }
+    if (t === topic('fac')) {
+      P.facSeen = P.facSeen || new Set();
+      if (P.facSeen.has(m.id)) return; P.facSeen.add(m.id);
+      if (P.active()) runFac(m.k); return;
+    }
     if (t === topic('hello')) {
       const was = P.partner, now = Date.now();
       if (m.role === P.role) return;                                    // two hosts or two guests: ignore
@@ -222,7 +248,7 @@
     });
   }
   P.start = (role, code) => {
-    P.role = role; P.code = code; P.partner = null; P.joined = role === 'host'; P.base = null; P.pending = {}; P.ack = 0; P.pid = 0; P.seq = 0;
+    P.role = role; P.code = code; P.partner = null; P.joined = role === 'host'; P.hostState = null; P.pend = null; P.ack = 0; P.seq = 0;
     try { localStorage.setItem(KEY, JSON.stringify({ role: role, code: code })); } catch (e) { }
     connect();
   };
@@ -255,7 +281,7 @@
   ACT.pairCancel = () => { P.leave(); go('MODE'); };
   ACT.pairGo = () => {
     ACT.pickMode('shared');
-    P.base = null; P.pending = {}; P.joined = P.role === 'host';                     // guest waits for the host's state
+    P.hostState = null; P.pend = null; P.joined = P.role === 'host';                // guest waits for the host's state
     if (P.role === 'guest' && P.cli && P.cli.ok) P.cli.publish(topic('hello'), JSON.stringify({ from: dev, role: 'guest', need: true, name: null }));
   };
   ACT.pairUnlink = () => { P.leave(); toast('Phones unlinked', 'smartphone'); window.facRender && window.facRender(); };
