@@ -117,19 +117,30 @@
   MC.alerts = (wasLimit, limit, wasWarn, warn, wasSensor, sensor, wasHw, hw) => {
     if (!S.loggedIn) return;
     if (hw && !wasHw) notify({ icon: 'shield-alert', tone: 'critical', title: 'Hardware cutoff 80°C', desc: 'Pinutol ng thermal switch ang heater. I-reset nang manu-mano pagkatapos suriin ang makina.', go: H.monitorId(), cta: 'View' });
-    if (limit && !wasLimit) notify({ icon: 'thermometer', tone: 'critical', title: 'Pinatay ang heater (75°C)', desc: 'Sobrang init ang chamber. Bubukas ulit pag bumaba sa 65°C.', go: H.monitorId(), cta: 'View' });
-    else if (warn && !wasWarn && !limit) notify({ icon: 'thermometer', tone: 'warning', title: 'Mataas ang temperature (70°C+)', desc: Math.round(MC.reading().v) + '°C ang chamber. Operating range ay 45–65°C.', go: H.monitorId(), cta: 'View' });
+    const hm = MC.heatMsg(), fuel = hm.fuel;
+    if (limit && !wasLimit) notify({ icon: 'thermometer', tone: 'critical', title: hm.limitT, desc: hm.limitD, go: fuel ? 'OVH' : H.monitorId(), cta: fuel ? 'Ayusin' : 'View' });
+    else if (warn && !wasWarn && !limit) notify({ icon: 'thermometer', tone: 'warning', title: 'Mataas ang temperature (70°C+)', desc: Math.round(MC.reading().v) + '°C ang chamber. ' + hm.warnD, go: fuel ? 'OVH' : H.monitorId(), cta: fuel ? 'Ayusin' : 'View' });
     if (sensor && sensor !== 'ok' && wasSensor === 'ok') notify({ icon: 'circle-alert', tone: 'critical', title: 'Temperature sensor error', desc: 'Walang tamang reading. Naka-off ang heater para ligtas.', go: H.monitorId(), cta: 'View' });
+  };
+  /** Overheat wording by heat source: only Electric can switch its heat off by itself. */
+  MC.heatMsg = () => {
+    const m = S.batch && S.batch.active ? S.batch.mode : 'Electric';
+    if (m === 'Biomass') return { fuel: true, mode: m, warnD: 'Bawasan ang kahoy sa firebox.', limitT: 'Sobrang init (75°C) · bawasan ang apoy', limitD: 'Hindi kayang patayin ng makina ang apoy. Alisin ang ilang kahoy ngayon.', banner: 'Bawasan ang apoy. Bukas na ang vent at fan.', steps: [['flame', 'Alisin ang ilang kahoy sa firebox'], ['wind', 'Isara ang hangin ng firebox'], ['hand', 'Huwag hawakan ang makina']] };
+    if (m === 'Solar') return { fuel: true, mode: m, warnD: 'Lilimin ang solar collector.', limitT: 'Sobrang init (75°C) · lilimin ang collector', limitD: 'Hindi kayang patayin ng makina ang init ng araw. Takpan ang collector ngayon.', banner: 'Takpan ang collector. Bukas na ang vent at fan.', steps: [['sun', 'Takpan o lilimin ang solar collector'], ['hand', 'Huwag hawakan ang makina']] };
+    return { fuel: false, mode: 'Electric', warnD: 'Operating range ay 45–65°C.', limitT: 'Pinatay ang heater (75°C)', limitD: 'Sobrang init ang chamber. Bubukas ulit pag bumaba sa 65°C.' };
   };
   function simTemp(dt, rate) { // simulated chamber (testing only) – mirrors the firmware rules
     const b = S.batch, sm = MC.sim;
     let target = 30;
     if (b && b.active && b.heat === 'on') target = b.mode === 'Electric' ? (S.power === 'grid' ? b.temp : 30) : b.mode === 'Solar' ? b.temp - 6 + Math.sin(b.h * 4) * 2 - (b.drop || 0) : b.temp + Math.sin(b.h * 7) * 1.5 - (b.drop || 0);
-    if (sm.over > 0) { target = 84; sm.over -= dt; }
-    if (sm.latched || sm.hw) target = Math.min(target, 60);
+    // Overheat event: ~12 s at 72 °C (warning), then climbs to 75 °C. Electric: the heater is cut and the event ends.
+    // Biomass / Solar: the machine cannot switch off the fire or the sun, so it stays hot until someone taps DONE.
+    const fuel = b && b.active && b.mode !== 'Electric';
+    if (sm.over > 0) { sm.overT = (sm.overT || 0) + dt; target = sm.overT < 12 ? 72 : 84; if (!b || !b.active) sm.over = 0; }
+    if ((sm.latched && !(sm.over > 0 && fuel)) || sm.hw) target = Math.min(target, 60);
     sm.t += (target - sm.t) * Math.min(1, dt * (sm.over > 0 ? .9 : .5));
     const wasL = sm.latched, wasW = sm.t >= WARN_TEMP;
-    if (sm.t >= MAX_TEMP) { sm.t = MAX_TEMP; sm.latched = true; }
+    if (sm.t >= MAX_TEMP) { sm.t = MAX_TEMP; sm.latched = true; if (!fuel) sm.over = 0; }
     else if (sm.latched && sm.t < RESUME_TEMP) sm.latched = false;
     MC.alerts(wasL, sm.latched, MC.prev.warn, sm.t >= WARN_TEMP, 'ok', 'ok');
     MC.prev.warn = sm.t >= WARN_TEMP || wasW && sm.t >= WARN_TEMP - .5;
@@ -472,7 +483,7 @@
         '<h4>Linked phones (' + (PAIR.role === 'host' ? 'Host' : 'Join') + ' · code ' + PAIR.code + ')</h4><div class="small" style="opacity:.8;margin:-4px 0 8px">Events below appear on both phones.</div>' +
         '<h4>Power and battery</h4><div class="grid">' + fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
         fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') + '</div>' +
-        '<h4>Machine alarms</h4><div class="grid">' + fb('Too hot', 'S05') + fb('Door open', 'S06') + fb('Machine problem', 'S07') + fb('Emergency stop', 'emer') + '</div>' +
+        '<h4>Machine alarms</h4><div class="grid">' + fb('Overheating', 'simOver', '70°C warning, then 75°C', 'hot') + fb('Door open', 'S06') + fb('Machine problem', 'S07') + fb('Emergency stop', 'emer') + '</div>' +
         speedSel + '<div class="grid mt8">' + fb('Finish batch', 'finish') + '</div>' +
         '<h4>Demo</h4><div class="grid">' + fb('Unlink phones', 'unlink', PAIR.partner ? 'with ' + PAIR.partnerName() : 'no partner yet', 'hot') + fb('Change scenario', 'mode', 'back to start') + fb('Reset demo', 'reset', 'clears saved data', 'hot') + '</div>';
       facStat();
@@ -488,7 +499,7 @@
       '<h4>Power and battery</h4><div class="grid">' +
       fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
       fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') +
-      fb('Not enough power', 'insuff', 'before starting') + fb('Overheat test (sim)', 'simOver', 'climbs to 75°C, heater cut') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
+      fb('Not enough power', 'insuff', 'before starting') + fb('Overheating', 'simOver', '70°C warning, then 75°C') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
       '</div><h4>Machine and connection</h4><div class="grid">' +
       fb('Too hot', 'S05', 'H') + fb('Door open', 'S06', 'D') + fb('Machine problem', 'S07', 'E') + fb('Emergency stop', 'emer') +
       fb('Connection lost', 'lost', 'L') + fb('Session expired', 'S18', 'X') +
@@ -521,7 +532,8 @@
   const FAC = (window.FAC = {
     srcLive: () => { S.source = 'live'; save(); rerender(); },
     srcSim: () => { S.source = 'sim'; MC.sim.t = MC.reading().ok ? MC.sim.t : 30; save(); rerender(); },
-    simOver: () => { if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } MC.sim.over = 6; },
+    simOver: () => { if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } MC.sim.over = 1; MC.sim.overT = 0; },
+    overFix: () => { MC.sim.over = 0; MC.sim.overT = 0; },
     simHw: () => { if (MC.live()) { toast('Live data – switch to Simulated first', 'info'); return; } const was = MC.sim.hw; MC.sim.hw = !was; if (!was) MC.alerts(false, false, true, false, 'ok', 'ok', false, true); else toast('Thermal switch reset', 'circle-check'); rerender(); },
     skip1: () => { if (S.batch && S.batch.active) { S.batch.h += 1; save(); rerender(); } else toast('No batch running', 'info'); },
     finish: () => { if (S.batch && S.batch.active) { S.batch.h = M.dur(S.batch); save(); } else toast('No batch running', 'info'); },

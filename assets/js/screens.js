@@ -40,7 +40,7 @@
     const r = MC.reading();
     if (!r.ok) return { cls: 'danger', icon: 'circle-alert', label: 'Walang reading' };
     if (r.hw) return { cls: 'danger', icon: 'shield-alert', label: '80°C cutoff' };
-    if (r.limit) return { cls: 'danger', icon: 'thermometer', label: '75°C · heater off' };
+    if (r.limit) return { cls: 'danger', icon: 'thermometer', label: MC.heatMsg().fuel ? '75°C · sobrang init' : '75°C · heater off' };
     if (r.warn) return { cls: 'warn', icon: 'thermometer', label: 'Mataas (70°C+)' };
     return { cls: 'ok', icon: 'circle-check', label: 'Normal' };
   };
@@ -48,6 +48,8 @@
     const r = MC.reading();
     if (!r.ok) return '<div class="mt8">' + U.banner('danger', 'circle-alert', r.err, 'Naka-off ang heater hanggang bumalik ang reading.', MC.online() ? null : ':CONN') + '</div>';
     if (r.hw) return '<div class="mt8">' + U.banner('danger', 'shield-alert', 'Hardware cutoff 80°C', 'Pinutol ng thermal switch ang heater. Suriin ang makina at i-reset nang manu-mano.') + '</div>';
+    const hm = MC.heatMsg();
+    if (hm.fuel && (r.limit || r.warn)) return '<div class="mt8">' + U.banner(r.limit ? 'danger' : 'warn', 'thermometer', (r.limit ? 'Sobrang init' : 'Mataas ang temperature') + ' · ' + r.v + '°C', hm.banner, ':OVH') + '</div>';
     if (r.limit) return '<div class="mt8">' + U.banner('danger', 'thermometer', 'Pinatay ang heater (75°C)', 'Bubukas ulit pag bumaba sa 65°C.') + '</div>';
     if (r.warn) return '<div class="mt8">' + U.banner('warn', 'thermometer', 'Mataas ang temperature', r.v + '°C ngayon. Operating range ay 45–65°C.') + '</div>';
     return '';
@@ -737,6 +739,14 @@
     SC[id] = { name: name, bar: { brand: true }, back: () => go(H.homeId()), enter: onEnter || null, body: () => U.hero(icon, { white: true, tone: tone, deco: false }) + '<div class="h2 center mt16">' + title + '</div><div class="stack mt24">' + items.map((x) => '<div class="card listrow"><span class="blue">' + ic(x[0], 24) + '</span><span class="grow">' + x[1] + '</span></div>').join('') + '</div>', actions: actions };
   }
   safetyScreen('S05', 'S05_Sobrang init', 'thermometer', 'danger', 'Sobrang init', [['hand', 'Huwag hawakan'], ['thermometer', 'Palamigin muna']], () => U.btn('I UNDERSTAND', ':17') + U.btn('Call', ':27', 'secondary'), () => notify({ icon: 'thermometer', tone: 'critical', title: 'Sobrang init', desc: 'Huwag hawakan ang makina. Palamigin muna.', go: 'S05' }));
+  // Overheat with Biomass / Solar: the machine cannot turn the heat off, so the user has to act.
+  SC.OVH = { name: 'Sobrang init – biomass / araw', bar: { brand: true }, live: true, back: () => go(H.monitorId()),
+    body: () => { const r = MC.reading(), hm = MC.heatMsg(), hot = r.ok && r.limit;
+      return U.hero('thermometer', { white: true, tone: hot ? 'danger' : 'warn', deco: false }) + '<div class="h2 center mt16">' + (hot ? 'Sobrang init' : 'Mataas ang temperature') + '</div>' +
+        '<div class="huge center mt8" style="color:' + (hot ? 'var(--danger)' : '#b26a00') + '">' + (r.ok ? r.v : '—') + '°C</div>' +
+        '<div class="stack mt16">' + (hm.steps || [['hand', 'Huwag hawakan ang makina']]).map((x) => '<div class="card listrow"><span class="blue">' + ic(x[0], 24) + '</span><span class="grow">' + x[1] + '</span></div>').join('') + '</div>'; },
+    actions: () => U.btn('DONE', 'overFix') + U.btn('Monitor', ':' + H.monitorId(), 'secondary') };
+  ACT.overFix = () => { if (window.FACTRIGGERS) FACTRIGGERS.overFix(); if (window.PAIR) PAIR.relayFac('overFix'); toast('Salamat. Lalamig na ang chamber.', 'thermometer'); go(H.monitorId()); };
   safetyScreen('S06', 'S06_Bukas ang pinto', 'door', 'warn', 'Bukas ang pinto', [['door', 'Isara ang pinto']], () => U.btn('DONE', 'doorClosed'), () => { S().machine.door = 'open'; save(); notify({ icon: 'door', tone: 'warning', title: 'Bukas ang pinto', desc: 'Isara ang pinto para tuloy ang pagpapatuyo.', go: 'S06' }); });
   ACT.doorClosed = () => { S().machine.door = 'closed'; save(); go(isOn() ? H.monitorId() : H.homeId()); };
   safetyScreen('S07', 'S07_Problema sa makina', 'wrench', 'danger', 'Problema sa makina', [['power', 'Patayin ang makina'], ['phone', 'Tawagan ang admin']], () => U.btn('CALL', ':27'), () => notify({ icon: 'wrench', tone: 'critical', title: 'Problema sa makina', desc: 'Patayin ang makina at tawagan ang admin.', go: 'S07' }));

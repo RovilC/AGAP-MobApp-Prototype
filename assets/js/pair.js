@@ -199,7 +199,7 @@
   /* ---------- facilitator / remote-controller events reach both phones ----------
      Machine events (outage, low battery, alarms…) run on the phone where they were triggered and are
      passed to the partner, which runs the same trigger. Clock controls only matter on the host. */
-  const MACHINE = ['cut', 'back', 'lowbat', 'drop', 'emer', 'S05', 'S06', 'S07', 'simOver', 'simHw'];
+  const MACHINE = ['cut', 'back', 'lowbat', 'drop', 'emer', 'S05', 'S06', 'S07', 'simOver', 'overFix', 'simHw'];
   const CLOCK = ['finish', 'skip1'];
   P.relayFac = (k) => {
     if (!P.active() || P.relaying || !P.cli || !P.cli.ok) return;
