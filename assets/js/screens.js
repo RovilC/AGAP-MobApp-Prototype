@@ -364,14 +364,22 @@
   };
 
   /* ================= S11 Prepare machine ================= */
-  // Four numbered steps, in this order. step = the active step (0–3); 4 = all done; 9 = no weight found (step 4).
-  const PREP_STEPS = ['Tinitimbang ng makina ang walang lamang tray', 'Energy source', 'Ilagay ang isda', 'Kasalukuyang timbang'];
+  // Five numbered steps, read automatically from the machine. step = the active step (0–4); 5 = all done; 9 = no weight found (step 5).
+  // Energy source: Kuryente powers the coils, sensors and fans; Baterya (no electricity) powers only the sensors and fans,
+  // so the heat then comes from biomass or the sun (heat source step).
+  const PREP_STEPS = ['Tinitimbang ng makina ang walang lamang tray', 'Energy source', 'Heat source', 'Ilagay ang isda', 'Kasalukuyang timbang'];
+  U.energySrc = () => S().power === 'none' ? 'Baterya' : 'Kuryente';
+  U.heatSrc = () => S().power === 'none' ? (S().altHeat === 'Solar' ? 'Solar' : 'Biomass') : 'Kuryente';
+  const batLow = () => S().power === 'none' && S().battery <= S().settings.batWarn;
   function prepView(step) {
-    const err = step === 9, cur = err ? 3 : step, battery = S().power === 'none';
+    const err = step === 9, cur = err ? 4 : step, bat = S().power === 'none';
+    const energyLine = bat ? 'Baterya ' + Math.round(S().battery) + '%' : 'Kuryente · coils, sensors at fans';
+    const heatLine = { Kuryente: 'Kuryente · heater coils', Biomass: 'Biomass · pugon', Solar: 'Solar · araw' }[U.heatSrc()];
     const status = (i) => {
       if (i === 0) return i < cur ? 'Tapos' : 'Tinitimbang…';
-      if (i === 1) return i < cur ? (battery ? 'Baterya' : 'Kuryente') : i === cur ? 'Sinusuri ang kuryente…' : 'Kuryente o Baterya';
-      if (i === 2) return i < cur ? 'Tapos' : i === cur ? 'Ilagay ang isda at isara ang pinto' : 'Naghihintay';
+      if (i === 1) return i < cur ? energyLine : i === cur ? 'Binabasa ang energy source…' : 'Kuryente o Baterya';
+      if (i === 2) return i < cur ? heatLine : i === cur ? 'Binabasa ang heat source…' : 'Kuryente, Biomass o Solar';
+      if (i === 3) return i < cur ? 'Tapos' : i === cur ? 'Ilagay ang isda at isara ang pinto' : 'Naghihintay';
       return err ? 'Walang nakitang timbang' : i < cur ? LIMITS.W0 + ' kg' : i === cur ? 'Tinitimbang…' : 'Naghihintay';
     };
     const marker = (i) => {
@@ -381,31 +389,26 @@
     };
     const right = (i) => {
       if (i !== cur || err) return '';
-      if (i === 2) return '<span class="btn primary" style="height:36px;width:auto;padding:0 12px;font-size:.8125rem;border-radius:10px">Loaded</span>';
+      if (i === 3) return '<span class="btn primary" style="height:36px;width:auto;padding:0 12px;font-size:.8125rem;border-radius:10px">Loaded</span>';
       return '<span class="spinner s"></span>';
     };
-    return U.hero(err ? 'triangle-alert' : 'scale', { size: 'm', white: true, tone: err ? 'danger' : cur >= 4 ? 'ok' : '', deco: false }) + '<div class="h2 center mt12">Ihanda ang makina</div><div class="stack mt16" style="gap:8px">' +
-      PREP_STEPS.map((t, i) => { const tap = i === 2 && cur === 2, idle = i > cur;
-        return '<div class="card prepstep' + (idle ? ' idle' : '') + (tap ? ' tap' : '') + '"' + (tap ? ' data-act="fishIn"' : '') + ' style="padding:12px' + (i === 3 && err ? ';border-color:var(--danger)' : '') + '"><div class="row">' + marker(i) +
-          '<div style="flex:1"><b>' + t + '</b><div class="p mt4 ' + (i === 3 && err ? 'dangerc' : 'muted') + '">' + status(i) + '</div></div>' + right(i) + '</div></div>'; }).join('') + '</div>';
+    const warn = (i) => i === 1 && i < cur && batLow() ? '<div class="small mt4" style="color:#b26a00;font-weight:700">' + ic('battery-low', 16) + ' Mahina ang baterya. Puwedeng hindi umabot sa buong batch.</div>' : '';
+    return U.hero(err ? 'triangle-alert' : 'scale', { size: 's', white: true, tone: err ? 'danger' : cur >= 5 ? 'ok' : '', deco: false }) + '<div class="h2 center mt8">Ihanda ang makina</div><div class="stack mt12" style="gap:8px">' +
+      PREP_STEPS.map((t, i) => { const tap = i === 3 && cur === 3, idle = i > cur;
+        return '<div class="card prepstep' + (idle ? ' idle' : '') + (tap ? ' tap' : '') + '"' + (tap ? ' data-act="fishIn"' : '') + ' style="padding:12px' + (i === 4 && err ? ';border-color:var(--danger)' : '') + '"><div class="row">' + marker(i) +
+          '<div style="flex:1"><b>' + t + '</b><div class="p mt4 ' + (i === 4 && err ? 'dangerc' : 'muted') + '">' + status(i) + '</div>' + warn(i) + '</div>' + right(i) + '</div></div>'; }).join('') + '</div>';
   }
   const prepBase = { bar: { title: 'Bagong batch', back: () => go(H.homeId()) }, back: () => go(H.homeId()), keys: { E: 'S11e', Escape: () => go(H.homeId()) } };
   const waitBtn = () => U.btn('Continue', 'noop', 'primary', 'disabled');
   SC.S11a = Object.assign({ name: 'S11_Ihanda 1 – tinitimbang ang tray', transient: true, body: () => prepView(0), actions: waitBtn, after: [1800, () => go('S11b', { replace: true })] }, prepBase);
-  SC.S11b = Object.assign({ name: 'S11_Ihanda 2 – energy source', transient: true, body: () => prepView(1), actions: waitBtn, after: [1400, () => { if (S().power === 'none') return go('ST_KULANG_KURYENTE'); go('S11c', { replace: true }); }] }, prepBase);
-  SC.S11c = Object.assign({ name: 'S11_Ihanda 3 – ilagay ang isda', transient: true, body: () => prepView(2), actions: waitBtn, after: [3500, () => go('S11w', { replace: true })] }, prepBase);
+  SC.S11b = Object.assign({ name: 'S11_Ihanda 2 – energy source', transient: true, body: () => prepView(1), actions: waitBtn, after: [1400, () => go('S11h', { replace: true })] }, prepBase);
+  SC.S11h = Object.assign({ name: 'S11_Ihanda 3 – heat source', transient: true, body: () => prepView(2), actions: waitBtn, after: [1400, () => go('S11c', { replace: true })] }, prepBase);
+  SC.S11c = Object.assign({ name: 'S11_Ihanda 4 – ilagay ang isda', transient: true, body: () => prepView(3), actions: waitBtn, after: [3500, () => go('S11w', { replace: true })] }, prepBase);
   ACT.fishIn = () => go('S11w', { replace: true });
-  SC.S11w = Object.assign({ name: 'S11_Ihanda 4 – kasalukuyang timbang', transient: true, body: () => prepView(3), actions: waitBtn, after: [1600, () => go('S11d', { replace: true })] }, prepBase);
-  SC.S11d = Object.assign({ name: 'S11_Ihanda – handa na', body: () => prepView(4), actions: () => U.btn('Continue', 'prepDone') }, prepBase);
+  SC.S11w = Object.assign({ name: 'S11_Ihanda 5 – kasalukuyang timbang', transient: true, body: () => prepView(4), actions: waitBtn, after: [1600, () => go('S11d', { replace: true })] }, prepBase);
+  SC.S11d = Object.assign({ name: 'S11_Ihanda – handa na', body: () => prepView(5), actions: () => U.btn('Continue', 'prepDone') }, prepBase);
   SC.S11e = Object.assign({ name: 'S11_Ihanda – error', body: () => prepView(9), actions: () => U.btn('Try again', ':S11w') }, prepBase);
   ACT.prepDone = () => { S().form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT, targetEdited: false }; save(); go('11'); };
-  SC.ST_KULANG_KURYENTE = {
-    name: 'State_Kulang ang kuryente', bar: { title: 'Suplay ng kuryente', back: () => go(H.homeId()) }, back: () => go(H.homeId()),
-    body: () => U.hero('plug-zap', {}) + '<div class="mt12">' + U.chip('triangle-alert', 'Mahina ang suplay', 'warn') + '</div><div class="h1 mt12">Kulang ang kuryente</div>' +
-      '<div class="card mt16 stack"><div class="listrow"><span class="blue">' + ic('plug', 24) + '</span><span class="grow">Tingnan ang kuryente</span></div><div class="listrow"><span class="dangerc">' + ic('flame', 24) + '</span><span class="grow">Huwag pilitin ang heater</span></div></div>',
-    actions: () => U.btn('Check again', 'recheckPower') + U.btn('Back', 'goHome', 'secondary')
-  };
-  ACT.recheckPower = () => { if (S().power === 'grid') go('S11b'); else toast('Wala pa ring kuryente', 'unplug'); };
   ACT.goHome = () => go(H.homeId());
 
   /* ================= 11 New batch ================= */
@@ -442,7 +445,7 @@
   function formView(showErr) {
     const f = S().form || (S().form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT });
     const v = U.valid(f), errT = showErr && !v.t, errC = showErr && !v.c;
-    return '<div class="card soft" style="padding:10px 12px"><div class="tiny muted">Kasalukuyang timbang</div><div class="p" style="font-weight:700;color:var(--navy);margin-top:4px">26.4 kg · ' + (S().power === 'none' ? 'Baterya' : 'Kuryente') + '</div></div>' +
+    return '<div class="card soft" style="padding:10px 12px"><div class="tiny muted">Kasalukuyang timbang</div><div class="p" style="font-weight:700;color:var(--navy);margin-top:4px">' + LIMITS.W0 + ' kg · ' + (U.energySrc() === U.heatSrc() ? U.energySrc() : U.energySrc() + ' + ' + U.heatSrc()) + '</div></div>' +
       (showErr ? '<div class="mt12">' + U.banner('danger', 'circle-alert', 'Tingnan ang mga value', '') + '</div>' : '') +
       '<div class="h3 mt16">Isda</div><div class="row mt8" style="gap:8px">' + fishTile('Galunggong') + fishTile('Dilis') + fishTile('Iba pa') + '</div>' +
       targetField(f, errT) + tempField(f, errC) +
@@ -496,7 +499,7 @@
       return '<div class="receipt">' +
         row('Isda', U.fishName(f.fish)) + row('Target na timbang', f.target + ' kg', true) + row('Temperature', f.temp + '°C', true) +
         '<div class="rc-cut"></div>' +
-        row('Kasalukuyang timbang', LIMITS.W0 + ' kg') + row('Pinagmulan ng init', S().power === 'none' ? 'Biomass' : 'Kuryente') +
+        row('Kasalukuyang timbang', LIMITS.W0 + ' kg') + row('Energy source', U.energySrc()) + row('Heat source', U.heatSrc()) +
         '</div>' +
         (!MC.reading().ok ? '<div class="mt12">' + U.banner('danger', 'circle-alert', 'Walang temperature reading', 'Hindi bubukas ang heater hangga\'t sira ang sensor.') + '</div>' : '');
     },

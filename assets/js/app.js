@@ -127,7 +127,7 @@
   /** Overheat wording by heat source: only Electric can switch its heat off by itself. */
   MC.heatMsg = () => {
     const m = S.batch && S.batch.active ? S.batch.mode : 'Electric';
-    if (m === 'Biomass') return { fuel: true, mode: m, warnD: 'Bawasan ang kahoy sa firebox.', limitT: 'Sobrang init (75°C) · bawasan ang apoy', limitD: 'Hindi kayang patayin ng makina ang apoy. Alisin ang ilang kahoy ngayon.', banner: 'Bawasan ang apoy. Bukas na ang vent at fan.', steps: [['flame', 'Alisin ang ilang kahoy sa firebox'], ['wind', 'Isara ang hangin ng firebox'], ['hand', 'Huwag hawakan ang makina']] };
+    if (m === 'Biomass') return { fuel: true, mode: m, warnD: 'Bawasan ang kahoy sa pugon.', limitT: 'Sobrang init (75°C) · bawasan ang apoy', limitD: 'Hindi kayang patayin ng makina ang apoy. Alisin ang ilang kahoy ngayon.', banner: 'Bawasan ang apoy. Bukas na ang vent at fan.', steps: [['flame', 'Alisin ang ilang kahoy sa pugon'], ['wind', 'Isara ang hangin ng pugon'], ['hand', 'Huwag hawakan ang makina']] };
     if (m === 'Solar') return { fuel: true, mode: m, warnD: 'Lilimin ang solar collector.', limitT: 'Sobrang init (75°C) · lilimin ang collector', limitD: 'Hindi kayang patayin ng makina ang init ng araw. Takpan ang collector ngayon.', banner: 'Takpan ang collector. Bukas na ang vent at fan.', steps: [['sun', 'Takpan o lilimin ang solar collector'], ['hand', 'Huwag hawakan ang makina']] };
     return { fuel: false, mode: 'Electric', warnD: 'Operating range ay 45–65°C.', limitT: 'Pinatay ang heater (75°C)', limitD: 'Sobrang init ang chamber. Bubukas ulit pag bumaba sa 65°C.' };
   };
@@ -409,7 +409,7 @@
   };
   H.startBatch = (starter) => {
     const f = S.form || {};
-    S.batch = { active: true, fish: f.fish || 'Galunggong', initial: W0, target: f.target || STD_TARGET, temp: f.temp || SETPOINT, h: 0, mode: S.power === 'none' ? 'Biomass' : 'Electric', heat: 'on', starter: starter || H.me(), startedAt: Date.now(), starterDev: (!starter || starter === H.me()) && window.PAIR && window.PAIR.role ? window.PAIR.dev : null };
+    S.batch = { active: true, fish: f.fish || 'Galunggong', initial: W0, target: f.target || STD_TARGET, temp: f.temp || SETPOINT, h: 0, mode: S.power === 'none' ? (S.altHeat === 'Solar' ? 'Solar' : 'Biomass') : 'Electric', heat: 'on', starter: starter || H.me(), startedAt: Date.now(), starterDev: (!starter || starter === H.me()) && window.PAIR && window.PAIR.role ? window.PAIR.dev : null };
     if (S.batch.mode === 'Biomass') S.batch.bioStart = 0;
     S.cooling = false; save();
     MC.send({ cmd: 'start', mode: S.batch.mode === 'Electric' ? 'electric' : 'biomass', setpoint: S.batch.temp });
@@ -511,7 +511,7 @@
       '<h4>Power and battery</h4><div class="grid">' +
       fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
       fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') +
-      fb('Not enough power', 'insuff', 'before starting') + fb('Overheating', 'simOver', '70°C warning, then 75°C') + fb('Overheat handled', 'overFix', 'same as DONE') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
+      fb('No-power heat', 'altHeat', 'Biomass ⇄ Solar') + fb('Overheating', 'simOver', '70°C warning, then 75°C') + fb('Overheat handled', 'overFix', 'same as DONE') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
       '</div><h4>Machine and connection</h4><div class="grid">' +
       fb('Door open', 'S06', 'D') + fb('Machine problem', 'S07', 'E') + fb('Emergency stop', 'emer') +
       fb('Connection lost', 'lost', 'L') + fb('Session expired', 'S18', 'X') +
@@ -546,7 +546,7 @@
     back: () => H.powerBack(),
     lowbat: () => { const was = S.battery; S.battery = 15; save(); if (was <= 15 && window.PAIR && PAIR.follower()) return; notify({ icon: 'battery-low', tone: 'warning', title: 'Mahina ang baterya', desc: '15% na lang ang baterya ng makina. Tingnan ang kuryente.', go: 'ST_BATERYA', cta: 'View' }); },
     drop: () => ACT.facTempDrop(),
-    insuff: () => go('ST_KULANG_KURYENTE'),
+    altHeat: () => { S.altHeat = S.altHeat === 'Solar' ? 'Biomass' : 'Solar'; save(); toast('Heat source without electricity: ' + S.altHeat, 'flame'); },
     emer: () => {
       // The machine stops: end the batch and keep it in Rekord. With linked phones the host does this once.
       if (S.batch && S.batch.active && !(window.PAIR && PAIR.follower())) {

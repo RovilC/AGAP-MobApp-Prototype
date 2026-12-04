@@ -49,6 +49,8 @@ OVERHEATING (button "Overheating" in the panel and the controller)
   thermal-switch alert.
 
 MACHINE EVENTS
+  Starting without electricity: the batch runs on the battery (sensors and fans) with biomass or solar heat;
+  "No-power heat" in the panel switches Biomass ⇄ Solar.
   Power outage: drying pauses (electric). The phone that started the batch decides: continue with biomass
   or solar, or stop. The other phone is told who decides and can only monitor.
   Power back: the starter is asked whether to switch back to electric.

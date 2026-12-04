@@ -220,7 +220,7 @@
   ['05', '06'].forEach((id) => { const e = SC[id].enter; SC[id].enter = (o) => { if (S().scenario === 'shared') return go(SB.homeId(), { replace: true }); e && e(o); }; });
   // Leaving the setup screens releases the setup lock silently (same back behaviour as single phone).
   SB.leaveSetup = () => { const s = S(); if (s.scenario === 'shared' && s.lock && s.lock.by === 'me' && !isOn()) { s.lock = null; s.setupStep = null; window.save(); } go(H.homeId()); };
-  ['S11a', 'S11b', 'S11c', 'S11w', 'S11d', 'S11e', '11'].forEach((id) => {
+  ['S11a', 'S11b', 'S11h', 'S11c', 'S11w', 'S11d', 'S11e', '11'].forEach((id) => {
     const d = SC[id]; if (!d) return;
     d.back = SB.leaveSetup; d.bar = Object.assign({}, d.bar || {}, { back: SB.leaveSetup });
     const en = d.enter; d.enter = (o) => { const s = S(); if (s.scenario === 'shared' && s.lock && s.lock.by === 'me') { s.lock.at = Date.now(); window.save(); } if (en) return en(o); };
