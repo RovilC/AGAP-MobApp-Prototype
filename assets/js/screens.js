@@ -364,53 +364,96 @@
   };
 
   /* ================= S11 Prepare machine ================= */
-  function prepView(state) {
-    const rows = [
-      ['scale', 'Timbangin ang walang lamang tray', state >= 1 ? 'Tapos' : 'Tinitimbang…', state >= 1],
-      ['fish', 'Ilagay ang isda', state >= 2 ? 'Tapos' : state === 1 ? 'Ilagay at isara' : 'Naghihintay', state >= 2],
-      ['plug', S().power === 'none' ? 'Baterya' : 'Kuryente', state >= 3 || state === 9 ? 'Nakita' : 'Naghihintay', state >= 3 || state === 9],
-      ['scale', 'Unang timbang', state === 3 ? '26.4 kg' : state === 9 ? 'Walang nakitang timbang' : state === 2 ? 'Tinitimbang…' : 'Naghihintay', state === 3]
-    ];
-    return U.hero(state === 9 ? 'triangle-alert' : 'scale', { size: 'm', white: true, tone: state === 9 ? 'danger' : state === 3 ? 'ok' : '', deco: false }) + '<div class="h2 center mt12">Ihanda ang makina</div><div class="stack mt16" style="gap:8px">' +
-      rows.map((r, i) => '<div class="card ' + (i === 1 && state === 1 ? 'tap' : '') + '" ' + (i === 1 && state === 1 ? 'data-act="fishIn"' : '') + ' style="padding:12px' + (i === 3 && state === 9 ? ';border-color:var(--danger)' : '') + '"><div class="row"><span class="' + (r[3] ? 'okc' : 'blue') + '">' + ic(r[0], 22) + '</span><div style="flex:1"><b style="color:var(--navy)">' + r[1] + '</b><div class="p mt4 ' + (i === 3 && state === 9 ? 'dangerc' : 'muted') + '">' + r[2] + '</div></div>' +
-        (r[3] ? '<span class="okc">' + ic('circle-check', 26) + '</span>' : (i === 1 && state === 1) ? '<span class="btn primary" style="height:36px;width:auto;padding:0 12px;font-size:.8125rem;border-radius:10px">Loaded</span>' : r[2] === 'Tinitimbang…' ? '<span class="spinner s"></span>' : '<span style="color:var(--line)">' + ic('circle', 26) + '</span>') + '</div></div>').join('') + '</div>';
+  // Four numbered steps, in this order. step = the active step (0–3); 4 = all done; 9 = no weight found (step 4).
+  const PREP_STEPS = ['Tinitimbang ng makina ang walang lamang tray', 'Energy source', 'Ilagay ang isda', 'Kasalukuyang timbang'];
+  function prepView(step) {
+    const err = step === 9, cur = err ? 3 : step, battery = S().power === 'none';
+    const status = (i) => {
+      if (i === 0) return i < cur ? 'Tapos' : 'Tinitimbang…';
+      if (i === 1) return i < cur ? (battery ? 'Baterya' : 'Kuryente') : i === cur ? 'Sinusuri ang kuryente…' : 'Kuryente o Baterya';
+      if (i === 2) return i < cur ? 'Tapos' : i === cur ? 'Ilagay ang isda at isara ang pinto' : 'Naghihintay';
+      return err ? 'Walang nakitang timbang' : i < cur ? LIMITS.W0 + ' kg' : i === cur ? 'Tinitimbang…' : 'Naghihintay';
+    };
+    const marker = (i) => {
+      if (i < cur) return '<span class="stepnum done">' + ic('check', 18) + '</span>';
+      if (i === cur) return '<span class="stepnum ' + (err ? 'bad' : 'now') + '">' + (i + 1) + '</span>';
+      return '<span class="stepnum">' + (i + 1) + '</span>';
+    };
+    const right = (i) => {
+      if (i !== cur || err) return '';
+      if (i === 2) return '<span class="btn primary" style="height:36px;width:auto;padding:0 12px;font-size:.8125rem;border-radius:10px">Loaded</span>';
+      return '<span class="spinner s"></span>';
+    };
+    return U.hero(err ? 'triangle-alert' : 'scale', { size: 'm', white: true, tone: err ? 'danger' : cur >= 4 ? 'ok' : '', deco: false }) + '<div class="h2 center mt12">Ihanda ang makina</div><div class="stack mt16" style="gap:8px">' +
+      PREP_STEPS.map((t, i) => { const tap = i === 2 && cur === 2, idle = i > cur;
+        return '<div class="card prepstep' + (idle ? ' idle' : '') + (tap ? ' tap' : '') + '"' + (tap ? ' data-act="fishIn"' : '') + ' style="padding:12px' + (i === 3 && err ? ';border-color:var(--danger)' : '') + '"><div class="row">' + marker(i) +
+          '<div style="flex:1"><b>' + t + '</b><div class="p mt4 ' + (i === 3 && err ? 'dangerc' : 'muted') + '">' + status(i) + '</div></div>' + right(i) + '</div></div>'; }).join('') + '</div>';
   }
   const prepBase = { bar: { title: 'Bagong batch', back: () => go(H.homeId()) }, back: () => go(H.homeId()), keys: { E: 'S11e', Escape: () => go(H.homeId()) } };
-  SC.S11a = Object.assign({ name: 'S11_Ihanda – tinitimbang', transient: true, body: () => prepView(0), actions: () => U.btn('Continue', 'noop', 'primary', 'disabled'), after: [1800, () => go('S11b', { replace: true })] }, prepBase);
-  SC.S11b = Object.assign({ name: 'S11_Ihanda – ilagay ang isda', transient: true, body: () => prepView(1), actions: () => U.btn('Continue', 'noop', 'primary', 'disabled'), after: [3500, () => go('S11c', { replace: true })] }, prepBase);
-  ACT.fishIn = () => go('S11c', { replace: true });
-  SC.S11c = Object.assign({ name: 'S11_Ihanda – binabasa ang timbang', transient: true, body: () => prepView(2), actions: () => U.btn('Continue', 'noop', 'primary', 'disabled'), after: [1600, () => { if (S().power === 'none') return go('ST_KULANG_KURYENTE'); go('S11d', { replace: true }); }] }, prepBase);
-  SC.S11d = Object.assign({ name: 'S11_Ihanda – handa na', body: () => prepView(3), actions: () => U.btn('Continue', 'prepDone') }, prepBase);
-  SC.S11e = Object.assign({ name: 'S11_Ihanda – error', body: () => prepView(9), actions: () => U.btn('Try again', ':S11c') }, prepBase);
-  ACT.prepDone = () => { S().form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT }; save(); go('11'); };
+  const waitBtn = () => U.btn('Continue', 'noop', 'primary', 'disabled');
+  SC.S11a = Object.assign({ name: 'S11_Ihanda 1 – tinitimbang ang tray', transient: true, body: () => prepView(0), actions: waitBtn, after: [1800, () => go('S11b', { replace: true })] }, prepBase);
+  SC.S11b = Object.assign({ name: 'S11_Ihanda 2 – energy source', transient: true, body: () => prepView(1), actions: waitBtn, after: [1400, () => { if (S().power === 'none') return go('ST_KULANG_KURYENTE'); go('S11c', { replace: true }); }] }, prepBase);
+  SC.S11c = Object.assign({ name: 'S11_Ihanda 3 – ilagay ang isda', transient: true, body: () => prepView(2), actions: waitBtn, after: [3500, () => go('S11w', { replace: true })] }, prepBase);
+  ACT.fishIn = () => go('S11w', { replace: true });
+  SC.S11w = Object.assign({ name: 'S11_Ihanda 4 – kasalukuyang timbang', transient: true, body: () => prepView(3), actions: waitBtn, after: [1600, () => go('S11d', { replace: true })] }, prepBase);
+  SC.S11d = Object.assign({ name: 'S11_Ihanda – handa na', body: () => prepView(4), actions: () => U.btn('Continue', 'prepDone') }, prepBase);
+  SC.S11e = Object.assign({ name: 'S11_Ihanda – error', body: () => prepView(9), actions: () => U.btn('Try again', ':S11w') }, prepBase);
+  ACT.prepDone = () => { S().form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT, targetEdited: false }; save(); go('11'); };
   SC.ST_KULANG_KURYENTE = {
     name: 'State_Kulang ang kuryente', bar: { title: 'Suplay ng kuryente', back: () => go(H.homeId()) }, back: () => go(H.homeId()),
     body: () => U.hero('plug-zap', {}) + '<div class="mt12">' + U.chip('triangle-alert', 'Mahina ang suplay', 'warn') + '</div><div class="h1 mt12">Kulang ang kuryente</div>' +
       '<div class="card mt16 stack"><div class="listrow"><span class="blue">' + ic('plug', 24) + '</span><span class="grow">Tingnan ang kuryente</span></div><div class="listrow"><span class="dangerc">' + ic('flame', 24) + '</span><span class="grow">Huwag pilitin ang heater</span></div></div>',
     actions: () => U.btn('Check again', 'recheckPower') + U.btn('Back', 'goHome', 'secondary')
   };
-  ACT.recheckPower = () => { if (S().power === 'grid') go('S11c'); else toast('Wala pa ring kuryente', 'unplug'); };
+  ACT.recheckPower = () => { if (S().power === 'grid') go('S11b'); else toast('Wala pa ring kuryente', 'unplug'); };
   ACT.goHome = () => go(H.homeId());
 
   /* ================= 11 New batch ================= */
   function fishTile(name, label) { const on = (S().form || {}).fish === name; return '<button class="card tap" data-act="pickFish" data-arg="' + name + '" style="flex:1;min-width:0;padding:12px 4px;height:88px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;' + (on ? 'border-color:var(--blue);background:var(--pale)' : '') + '"><span class="blue">' + ic('fish', 32) + '</span><b class="small" style="color:var(--navy)">' + (label || name) + '</b>' + (on ? '<span class="blue" style="position:absolute;right:8px;top:6px">' + ic('check', 14, '', 3) + '</span>' : '') + '</button>'; }
   U.valid = (f) => ({ t: f.target > 0 && f.target < 26.4, c: f.temp >= LIMITS.SET_MIN && f.temp <= LIMITS.SET_MAX });
+  // Suggested final weight from the current weight: W × (100 − 70) ÷ (100 − 35). Shown in gray until the user changes it.
+  U.suggestTarget = () => LIMITS.STD_TARGET;
+  function targetField(f, errT) {
+    const sug = U.suggestTarget(), isSug = !f.targetEdited || f.target === sug;
+    return '<div class="field mt16"><label>Target na timbang</label><div class="input ' + (errT ? 'error' : '') + '" data-act="editField" data-arg="target"><span style="flex:1' + (isSug ? ';color:#8a99b5' : '') + '">' + f.target + '</span><span class="unit">kg</span></div>' +
+      (errT ? '<div class="err">Dapat mas mababa sa ' + LIMITS.W0 + ' kg</div>'
+        : isSug ? '<div class="hint">Standard na Timbang: ' + sug + ' kg</div>'
+        : '<div class="hint">Standard na Timbang: ' + sug + ' kg · <button class="blue" style="font-weight:700;font-size:inherit" data-act="useSuggested">Gamitin</button></div>') + '</div>';
+  }
+  ACT.useSuggested = () => { const f = S().form; f.target = U.suggestTarget(); f.targetEdited = false; save(); rerender(); };
+  function tempField(f, errC) {
+    const t = Math.min(LIMITS.SET_MAX, Math.max(LIMITS.SET_MIN, Math.round(f.temp))), pct = (t - LIMITS.SET_MIN) / (LIMITS.SET_MAX - LIMITS.SET_MIN) * 100;
+    return '<div class="field mt16"><label>Temperature</label><div class="tempctl' + (errC ? ' error' : '') + '">' +
+      '<button class="tbtn" data-act="tempStep" data-arg="-1" aria-label="Bawasan">' + ic('minus', 22) + '</button>' +
+      '<div class="tmid"><div class="tval"><span id="tempVal">' + t + '</span>°C</div><input id="tempRange" type="range" min="' + LIMITS.SET_MIN + '" max="' + LIMITS.SET_MAX + '" step="1" value="' + t + '" style="--p:' + pct + '%" aria-label="Temperature"></div>' +
+      '<button class="tbtn" data-act="tempStep" data-arg="1" aria-label="Dagdagan">' + ic('plus', 22) + '</button></div>' +
+      '<div class="hint row" style="justify-content:space-between"><span>' + LIMITS.SET_MIN + '°C</span><span>Standard: ' + LIMITS.SETPOINT + '°C</span><span>' + LIMITS.SET_MAX + '°C</span></div></div>';
+  }
+  ACT.tempStep = (d) => { const f = S().form; f.temp = Math.min(LIMITS.SET_MAX, Math.max(LIMITS.SET_MIN, Math.round(f.temp) + (+d))); save(); paintTemp(); };
+  function paintTemp() {
+    const r = document.getElementById('tempRange'), v = document.getElementById('tempVal'), t = S().form.temp; if (!r) return;
+    r.value = t; r.style.setProperty('--p', (t - LIMITS.SET_MIN) / (LIMITS.SET_MAX - LIMITS.SET_MIN) * 100 + '%'); if (v) v.textContent = t;
+  }
+  function bindTemp() {
+    const r = document.getElementById('tempRange'); if (!r) return;
+    r.oninput = () => { S().form.temp = +r.value; paintTemp(); };
+    r.onchange = () => { S().form.temp = +r.value; save(); };
+  }
   function formView(showErr) {
     const f = S().form || (S().form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT });
     const v = U.valid(f), errT = showErr && !v.t, errC = showErr && !v.c;
-    return '<div class="card soft" style="padding:10px 12px"><div class="tiny muted">Unang timbang</div><div class="p" style="font-weight:700;color:var(--navy);margin-top:4px">26.4 kg · ' + (S().power === 'none' ? 'Baterya' : 'Kuryente') + '</div></div>' +
+    return '<div class="card soft" style="padding:10px 12px"><div class="tiny muted">Kasalukuyang timbang</div><div class="p" style="font-weight:700;color:var(--navy);margin-top:4px">26.4 kg · ' + (S().power === 'none' ? 'Baterya' : 'Kuryente') + '</div></div>' +
       (showErr ? '<div class="mt12">' + U.banner('danger', 'circle-alert', 'Tingnan ang mga value', '') + '</div>' : '') +
       '<div class="h3 mt16">Isda</div><div class="row mt8" style="gap:8px">' + fishTile('Galunggong') + fishTile('Dilis') + fishTile('Iba pa') + '</div>' +
-      '<div class="field mt16"><label>Target na timbang</label><div class="input ' + (errT ? 'error' : '') + '" data-act="editField" data-arg="target"><span style="flex:1">' + f.target + '</span><span class="unit">kg</span></div>' + (errT ? '<div class="err">Dapat mas mababa sa 26.4 kg</div>' : '<div class="hint">Mas mababa sa 26.4 kg</div>') + '</div>' +
-      '<div class="field mt16"><label>Temperature</label><div class="input ' + (errC ? 'error' : '') + '" data-act="editField" data-arg="temp"><span style="flex:1">' + f.temp + '</span><span class="unit">°C</span></div>' + (errC ? '<div class="err">Dapat 45–65°C</div>' : '<div class="hint">45–65°C · mungkahi 55°C · max 80°C</div>') + '</div>' +
+      targetField(f, errT) + tempField(f, errC) +
       '<div class="card soft mt16 listrow" style="padding:8px 12px"><span class="blue">' + ic('shield-check', 24) + '</span><span class="grow small">Isara ang pinto. Ipantay ang mga tray.</span></div>';
   }
   SC['11'] = {
     name: '11_Bagong batch', bar: { title: 'Bagong batch', back: () => go(H.homeId()) }, back: () => go(H.homeId()),
     keys: { A: () => go('S08'), V: () => { S().form = Object.assign({}, S().form, { target: 30, temp: 85 }); save(); go('S10'); }, X: 'S18' },
-    body: () => formView(false), actions: () => U.btn('Next', 'formNext')
+    body: () => formView(false), actions: () => U.btn('Next', 'formNext'), mounted: bindTemp
   };
-  SC.S10 = { name: 'S10_Mali ang value', bar: { title: 'Bagong batch', back: '11' }, back: '11', body: () => formView(true), actions: () => { const v = U.valid(S().form); return U.btn('Next', 'formNext', 'primary', v.t && v.c ? '' : 'disabled'); } };
+  SC.S10 = { name: 'S10_Mali ang value', bar: { title: 'Bagong batch', back: '11' }, back: '11', body: () => formView(true), mounted: bindTemp, actions: () => { const v = U.valid(S().form); return U.btn('Next', 'formNext', 'primary', v.t && v.c ? '' : 'disabled'); } };
   ACT.pickFish = (n) => { S().form.fish = n; save(); rerender(); };
   ACT.editField = (k) => { S().kp = { field: k, val: '', from: window.curScreen() }; save(); go(k === 'target' ? 'KPT' : 'KPI'); };
   ACT.formNext = () => { const v = U.valid(S().form); if (!v.t || !v.c) return go('S10'); go('S09'); };
@@ -438,7 +481,7 @@
     const kp = S().kp; const n = parseFloat(kp.val); const isT = kp.field === 'target';
     if (kp.val === '') return go(kp.from || '11');
     if (isT ? !(n > 0 && n < 26.4) : !(n >= LIMITS.SET_MIN && n <= LIMITS.SET_MAX)) { kp.tried = true; save(); rerender(); return; }
-    S().form[kp.field] = n; save();
+    S().form[kp.field] = n; if (kp.field === 'target') S().form.targetEdited = n !== U.suggestTarget(); save();
     const v = U.valid(S().form); go(kp.from === 'S10' && !(v.t && v.c) ? 'S10' : '11');
   };
 
@@ -453,7 +496,7 @@
       return '<div class="receipt">' +
         row('Isda', U.fishName(f.fish)) + row('Target na timbang', f.target + ' kg', true) + row('Temperature', f.temp + '°C', true) +
         '<div class="rc-cut"></div>' +
-        row('Unang timbang', '26.4 kg') + row('Pinagmulan ng init', S().power === 'none' ? 'Biomass' : 'Kuryente') +
+        row('Kasalukuyang timbang', LIMITS.W0 + ' kg') + row('Pinagmulan ng init', S().power === 'none' ? 'Biomass' : 'Kuryente') +
         '</div>' +
         (!MC.reading().ok ? '<div class="mt12">' + U.banner('danger', 'circle-alert', 'Walang temperature reading', 'Hindi bubukas ang heater hangga\'t sira ang sensor.') + '</div>' : '');
     },
