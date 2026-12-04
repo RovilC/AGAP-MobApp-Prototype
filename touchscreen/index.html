@@ -370,6 +370,22 @@ svg.i.fill{fill:currentColor}
 .whd.on{background:var(--ok-bg);color:var(--ok)}
 .wspin{width:26px;height:26px;border-radius:50%;border:3px solid #b8c6dc;border-top-color:transparent;animation:spin .8s linear infinite}
 
+/* landing page */
+.land{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#1a4aa0 0%,#0b2a66 55%,#071d4a 100%);color:#fff;display:flex;align-items:center;justify-content:center}
+.landc{display:flex;flex-direction:column;align-items:center}
+.landlogo{width:176px;height:176px;border-radius:50%;background:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.08),0 18px 50px rgba(0,0,0,.35)}
+.landn{font-size:72px;font-weight:800;letter-spacing:1px;margin-top:22px;line-height:1}
+.landt{font-size:24px;font-weight:600;color:#bcd0f5;margin-top:10px}
+.landsub{font-size:17px;font-weight:600;color:#86a3d8;margin-top:8px;letter-spacing:.02em}
+.landbtn{margin-top:44px;height:96px;min-width:420px;border-radius:24px;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center;gap:16px;font-size:32px;font-weight:800;letter-spacing:.5px;box-shadow:0 14px 40px rgba(0,0,0,.3);transition:transform .15s,background .2s,color .2s}
+.landbtn svg{font-size:36px;stroke-width:2.6}
+.landbtn:active{transform:scale(.97)}
+.landbtn.on{background:var(--ok);color:#fff}
+.landfoot{position:absolute;bottom:26px;left:0;right:0;display:flex;justify-content:center;gap:10px;font-size:15px;font-weight:600;color:#6f8cc4;letter-spacing:.06em}
+.landlang{position:absolute;top:26px;right:28px;display:flex;background:rgba(255,255,255,.1);border-radius:14px;padding:4px;gap:4px}
+.landlang button{height:44px;padding:0 18px;border-radius:10px;font-size:16px;font-weight:700;color:#bcd0f5}
+.landlang button.on{background:#fff;color:var(--blue)}
+
 </style>
 </head>
 <body>
@@ -557,11 +573,11 @@ function ic(name, cls) {
 /* Every on-screen string. {x} placeholders are filled by t(key, vars); values are HTML-escaped. */
 const DICT = {
   fil: {
-    tagline: 'Tuyong isda kahit maulan.',
+    tagline: 'Tuyong isda kahit maulan.', off_t: 'Naka-off ang makina', land_sub: 'Hybrid fish dryer · Kuryente · Biomass · Solar', land_start: 'SIMULAN', off_b: 'Pindutin ang power button para i-on', off_starting: 'Binubuksan…', power_off: 'I-OFF ANG MAKINA',
     nav_home: 'Home', nav_monitor: 'Monitor', nav_records: 'Rekord', nav_settings: 'Settings', nav_help: 'Help',
     src_kuryente: 'Kuryente', src_biomass: 'Biomass', src_araw: 'Solar',
     pw_grid: 'Grid 230 V', pw_batt: 'Baterya {p}%', pw_solar: 'Solar {w} W',
-    boot_title: 'Sinusuri ang makina…', boot_temp: 'Temperature (K-type)', boot_rh: 'Humidity (SHT31)', boot_scale: 'Scale (4 load cell)', boot_power: 'Kuryente', boot_batt: 'Baterya (LiFePO4)', boot_safety: 'Emergency stop at 80 °C cutoff',
+    boot_title: 'Sinusuri ang makina…', boot_temp: 'Temperature', boot_rh: 'Humidity', boot_scale: 'Scale', boot_power: 'Kuryente', boot_batt: 'Baterya', boot_safety: 'Emergency stop at 80 °C cutoff',
     boot_ok: 'OK · {v}', boot_mains: 'May kuryente · 230 V', boot_nomains: 'Walang kuryente · baterya', boot_ready: 'Handa', boot_problem: 'May problema', boot_retry: 'SUBUKAN MULI', boot_skip: 'ITULOY PA RIN', boot_wait: 'Sinusuri…',
     resumed: 'Itinuloy ang {id} pagkatapos mawalan ng kuryente.',
     ready_chip: 'Handa ang makina', g_morning: 'Magandang umaga!', g_afternoon: 'Magandang hapon!', g_evening: 'Magandang gabi!',
@@ -631,11 +647,11 @@ const DICT = {
     ev_tsens: 'Sira ang temperature sensor', ev_tsens_ok: 'Naayos ang temperature sensor', ev_batt: 'Mahina ang baterya · {p} %', ev_batt10: 'Baterya 10 % · ligtas na pinatay', ev_target: 'Naabot ang target · stable 30 min', ev_target_t: 'Natapos ayon sa oras', ev_stop: 'Inihinto ng gumagamit', ev_resume: 'Itinuloy pagkatapos mawalan ng kuryente'
   },
   en: {
-    tagline: 'Dried fish even when it rains.',
+    tagline: 'Dried fish even when it rains.', off_t: 'The machine is off', land_sub: 'Hybrid fish dryer · Electric · Biomass · Solar', land_start: 'START', off_b: 'Press the power button to turn it on', off_starting: 'Starting…', power_off: 'TURN OFF THE MACHINE',
     nav_home: 'Home', nav_monitor: 'Monitor', nav_records: 'Records', nav_settings: 'Settings', nav_help: 'Help',
     src_kuryente: 'Electric', src_biomass: 'Biomass', src_araw: 'Solar',
     pw_grid: 'Grid 230 V', pw_batt: 'Battery {p}%', pw_solar: 'Solar {w} W',
-    boot_title: 'Checking the machine…', boot_temp: 'Temperature (K-type)', boot_rh: 'Humidity (SHT31)', boot_scale: 'Scale (4 load cells)', boot_power: 'Mains power', boot_batt: 'Battery (LiFePO4)', boot_safety: 'Emergency stop and 80 °C cutoff',
+    boot_title: 'Checking the machine…', boot_temp: 'Temperature', boot_rh: 'Humidity', boot_scale: 'Scale', boot_power: 'Mains power', boot_batt: 'Battery', boot_safety: 'Emergency stop and 80 °C cutoff',
     boot_ok: 'OK · {v}', boot_mains: 'Mains on · 230 V', boot_nomains: 'No mains · battery', boot_ready: 'Ready', boot_problem: 'Problem found', boot_retry: 'TRY AGAIN', boot_skip: 'CONTINUE ANYWAY', boot_wait: 'Checking…',
     resumed: 'Resumed {id} after a power loss.',
     ready_chip: 'Ready', g_morning: 'Good morning!', g_afternoon: 'Good afternoon!', g_evening: 'Good evening!',
@@ -1096,6 +1112,19 @@ function gaugeSVG(T, set, fault, solar) {
   s += '<text x="' + cx + '" y="' + (cy + 50) + '" text-anchor="middle" font-size="18" font-weight="700" fill="#4a5b7a">°C</text>';
   return s + '</svg>';
 }
+
+/* ---------- POWER-ON (00) ---------- */
+SCREENS.off = {
+  boot: true,
+  enter() { APP.powering = false; },
+  render() {
+    return '<div class="land"><div class="landc"><img src="' + LOGO + '" alt="" class="landlogo"><div class="landn">AGAP</div><div class="landt">' + t('tagline') + '</div>' +
+      '<div class="landsub">' + t('land_sub') + '</div>' +
+      '<button class="landbtn" data-act="powerUp"><span id="offT">' + t('land_start') + '</span></button></div>' +
+      '<div class="landfoot"><span>AGAP-001</span><span>·</span><span>v1.0.0</span></div>' +
+      '<div class="landlang"><button class="tap' + (APP.lang === 'fil' ? ' on' : '') + '" data-act="lang" data-arg="fil">Filipino</button><button class="tap' + (APP.lang === 'en' ? ' on' : '') + '" data-act="lang" data-arg="en">English</button></div></div>';
+  }
+};
 
 /* ---------- BOOT (01) ---------- */
 let bootTimer = null;
@@ -1817,7 +1846,9 @@ const ACT = {
   w10ok() { WARN.dismiss('W10'); },
   w10stop() { WARN.dismiss('W10'); WARN.clearBatchWarnings(); endBatch('hindi_natapos', 'ev_stop'); toast(t('stopped'), 'pause-circle'); go('home'); },
   w11retry() { M.noSupply = false; const s = detectSource(); if (!s) { toast(t('w11_still'), 'triangle-alert'); return; } WARN.dismiss('W11'); if (APP.prep && APP.prep.step === 3) { APP.prep.source = s; APP.prep.auto = true; render(); } },
-  powerOn() { APP.shutdown = false; M.battery = 100; M.mains = true; M.battHold = false; M.noSupply = false; go('boot'); },
+  powerUp() { if (APP.powering) return; APP.powering = true; SOUND.ac(); const b = document.querySelector('.landbtn'); if (b) b.classList.add('on'); setT('offT', t('off_starting')); setTimeout(() => go('boot'), 700); },
+  powerDown() { closeDialog(); go('off'); },
+  powerOn() { APP.shutdown = false; M.battery = 100; M.mains = true; M.battHold = false; M.noSupply = false; go('off'); },
   kp(k) { const v = APP.kp; if (k === 'del') v.val = v.val.slice(0, -1); else if (k === '.') { if (v.val.indexOf('.') < 0) v.val += v.val ? '.' : '0.'; } else if (v.val.length < 5) v.val += k; openKeypad(true); },
   kpOk() { const x = parseFloat(APP.kp.val); if (x > 0.5 && x < 60) { const p = APP.prep; p.initialKg = Math.round(x * 10) / 10; p.manual = true; p.locked = true; } closeDialog(); },
   kb(k) { const v = APP.kb; if (k === 'del') v.val = v.val.slice(0, -1); else if (k === 'sp') v.val += ' '; else if (v.val.length < 18) v.val += v.val.length && v.val.slice(-1) !== ' ' ? k.toLowerCase() : k; openKeyboard(true); },
@@ -1833,7 +1864,7 @@ function openHelp() {
   WARN.dialog = null;
   openDialog('<div class="mh"><span class="mi">' + ic('help') + '</span><div class="mt2">' + t('help_title') + '</div></div><div class="mb" style="line-height:1.55">1. ' + t('help_1') + '<br>2. ' + t('help_2') + '<br>3. ' + t('help_3') + '<br>4. ' + t('help_4') + '</div>' +
     '<div class="panel" style="display:flex;align-items:center;gap:14px"><span style="font-size:15px;font-weight:700;color:var(--text2)">' + t('remote_line') + '</span><b style="font-size:26px;letter-spacing:6px;color:var(--navy)">' + (r.code || '----') + '</b><span class="chip ' + (r.online ? 'c-ok' : 'c-grey') + '" style="height:28px;font-size:13px">' + (APP.remoteOn ? (r.online ? 'online' : 'offline') : 'off') + '</span><button class="chip c-info" style="margin-left:auto;height:34px" data-act="remoteToggle">' + (APP.remoteOn ? 'OFF' : 'ON') + '</button></div>' +
-    '<div class="btnrow"><button class="btn sec" data-act="fs">' + ic('maximize') + (document.fullscreenElement ? t('exit_fs') : t('fullscreen')) + '</button><button class="btn pri" data-act="dlgClose">' + t('close') + '</button></div>');
+    (APP.batch ? '' : '<button class="btn sec" style="width:100%;margin-top:16px;height:60px;font-size:20px" data-act="powerDown">' + ic('power') + t('power_off') + '</button>') + '<div class="btnrow"><button class="btn sec" data-act="fs">' + ic('maximize') + (document.fullscreenElement ? t('exit_fs') : t('fullscreen')) + '</button><button class="btn pri" data-act="dlgClose">' + t('close') + '</button></div>');
   WARN.dialog.rebuild = openHelp;
 }
 function openKeypad(refresh) {
@@ -1937,14 +1968,14 @@ const AGAP = window.AGAP = {
   trigger: trigger,
   setSpeed: setSpeed,
   state: snapshot,
-  reset() { LS.del('agap.run'); APP.batch = null; APP.prep = null; APP.form = null; APP.coolUntil = 0; APP.shutdown = false; WARN.list = []; WARN.dialog = null; SOUND.stopLoop(); WARN.pump(); Object.assign(M, { T: AMB, Tshow: AMB, mains: true, door: false, estop: false, thermoOpen: false, duct: false, fireOn: false, F: 0, heater: false, overLatch: false, battery: 100, battHold: false, fishKg: 0, tare: 0, scaleFault: false, tFault: false, noSupply: false }); APP.clock = Date.now(); go('boot'); },
+  reset() { LS.del('agap.run'); APP.batch = null; APP.prep = null; APP.form = null; APP.coolUntil = 0; APP.shutdown = false; WARN.list = []; WARN.dialog = null; SOUND.stopLoop(); WARN.pump(); Object.assign(M, { T: AMB, Tshow: AMB, mains: true, door: false, estop: false, thermoOpen: false, duct: false, fireOn: false, F: 0, heater: false, overLatch: false, battery: 100, battHold: false, fishKg: 0, tare: 0, scaleFault: false, tFault: false, noSupply: false }); APP.clock = Date.now(); go('off'); },
   on(ev, cb) { (LISTENERS[ev] = LISTENERS[ev] || []).push(cb); return () => { LISTENERS[ev] = LISTENERS[ev].filter((x) => x !== cb); }; },
   go: (s) => jump(s)
 };
 
 /* ---------- jump to any screen (drawer + remote "Go to screen") ---------- */
 const JUMPS = [
-  ['boot', '01 · Boot / self-check'], ['home', '02 · Tahanan / Home'], ['prep1', '03 · Ihanda · Sukatin ang tray'], ['prep2', '04 · Ihanda · Ilagay ang isda'], ['prep3', '05 · Ihanda · Pinagmulan ng init'], ['prep4', '05b · Ihanda · Unang timbang'],
+  ['off', '00 · Power-on (naka-off)'], ['boot', '01 · Boot / self-check'], ['home', '02 · Tahanan / Home'], ['prep1', '03 · Ihanda · Sukatin ang tray'], ['prep2', '04 · Ihanda · Ilagay ang isda'], ['prep3', '05 · Ihanda · Pinagmulan ng init'], ['prep4', '05b · Ihanda · Unang timbang'],
   ['form', '06 · Bagong Batch form'], ['confirm', '07 · Kumpirmahin'], ['monitor', '08 · Subaybayan (monitoring)'], ['w:power_lost', '09 · W1 Nawalan ng kuryente'], ['biomass', '10 · W2 Biomass checklist'], ['w:fire_low', '11 · W3 Bumaba ang init (biomass)'],
   ['w:overheat', '12 · W4 Sobrang init'], ['w:estop_press', '13 · W6 Emergency stop'], ['w:cutoff80', '14 · W5 80 °C cutoff'], ['w:door_open', '15 · W7 Bukas ang pinto'], ['w:scale_fault', '16 · W8 Walang timbang'], ['w:battery', '17 · W10 Mahina ang baterya'],
   ['w:skip_to_done', '18 · Tuyo na → paglamig'], ['records', '19 · Rekord'], ['detail', '20 · Rekord detalye'], ['settings', '21 · Mga Ayos / Settings'],
@@ -1964,7 +1995,7 @@ function jump(id) {
     return;
   }
   WARN.list = WARN.list.filter((w) => w.id !== 'W11'); WARN.pump();
-  if (id === 'boot') { go('boot'); return; }
+  if (id === 'boot' || id === 'off') { go(id); return; }
   if (/^prep\d$/.test(id)) { if (APP.batch) return toast(t('running_chip'), 'activity'); ensurePrep(+id.slice(4)); go('prep'); return; }
   if (id === 'form' || id === 'confirm') { if (APP.batch) return toast(t('running_chip'), 'activity'); ensurePrep(5); go(id); return; }
   if (id === 'biomass') { if (!APP.batch) ensureBatch(); go('biomass', 'w1'); return; }
@@ -2079,8 +2110,8 @@ function init() {
   $('sbLogo').src = LOGO;
   initInput(); initDrawer(); fit();
   window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 200));
-  loadRun();
-  go('boot');
+  const resumed = loadRun();
+  go(resumed && APP.batch && APP.batch.status === 'tumatakbo' ? 'boot' : 'off');
   setInterval(tick, 100);
   REMOTE.apply();
 }
