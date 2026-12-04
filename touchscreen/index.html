@@ -359,6 +359,17 @@ svg.i.fill{fill:currentColor}
 .fcol{flex:1;display:flex;flex-direction:column;min-width:0}
 .crows .row{height:42px;font-size:16px} .crows .row b{font-size:16px;padding-left:10px}
 
+.lbar{height:34px;border-radius:12px;background:#d6e5fa;margin-top:12px;overflow:hidden}
+.lbar i{display:block;height:100%;width:0;background:var(--blue);border-radius:12px;transition:width .3s}
+.lscale{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--text2);margin-top:6px}
+.trays .hd #pPct{font-size:17px;font-weight:800;color:var(--blue)}
+
+.whead{margin:20px 0 12px}
+.whd{display:inline-flex;align-items:center;gap:12px;height:56px;border-radius:28px;padding:0 24px 0 18px;font-size:30px;font-weight:800;background:#eef2f8;color:var(--text2);transition:background .25s,color .25s}
+.whd svg{font-size:30px;stroke-width:2.4}
+.whd.on{background:var(--ok-bg);color:var(--ok)}
+.wspin{width:26px;height:26px;border-radius:50%;border:3px solid #b8c6dc;border-top-color:transparent;animation:spin .8s linear infinite}
+
 </style>
 </head>
 <body>
@@ -547,77 +558,77 @@ function ic(name, cls) {
 const DICT = {
   fil: {
     tagline: 'Tuyong isda kahit maulan.',
-    nav_home: 'Tahanan', nav_monitor: 'Subaybayan', nav_records: 'Rekord', nav_settings: 'Mga Ayos', nav_help: 'Tulong',
-    src_kuryente: 'Kuryente', src_biomass: 'Biomass', src_araw: 'Araw',
+    nav_home: 'Home', nav_monitor: 'Monitor', nav_records: 'Rekord', nav_settings: 'Settings', nav_help: 'Help',
+    src_kuryente: 'Kuryente', src_biomass: 'Biomass', src_araw: 'Solar',
     pw_grid: 'Grid 230 V', pw_batt: 'Baterya {p}%', pw_solar: 'Solar {w} W',
-    boot_title: 'Sinusuri ang makina…', boot_temp: 'Temperatura (K-type)', boot_rh: 'Halumigmig (SHT31)', boot_scale: 'Timbangan (4 load cell)', boot_power: 'Kuryente', boot_batt: 'Baterya (LiFePO4)', boot_safety: 'Emergency stop at 80 °C cutoff',
+    boot_title: 'Sinusuri ang makina…', boot_temp: 'Temperature (K-type)', boot_rh: 'Humidity (SHT31)', boot_scale: 'Scale (4 load cell)', boot_power: 'Kuryente', boot_batt: 'Baterya (LiFePO4)', boot_safety: 'Emergency stop at 80 °C cutoff',
     boot_ok: 'OK · {v}', boot_mains: 'May kuryente · 230 V', boot_nomains: 'Walang kuryente · baterya', boot_ready: 'Handa', boot_problem: 'May problema', boot_retry: 'SUBUKAN MULI', boot_skip: 'ITULOY PA RIN', boot_wait: 'Sinusuri…',
     resumed: 'Itinuloy ang {id} pagkatapos mawalan ng kuryente.',
     ready_chip: 'Handa ang makina', g_morning: 'Magandang umaga!', g_afternoon: 'Magandang hapon!', g_evening: 'Magandang gabi!',
     no_batch: 'Walang tumatakbong batch. Ihanda ang tray at magsimula ng bagong batch.', new_batch: 'BAGONG BATCH', last_batch: 'Huling batch',
-    t_chamber: 'Temperatura sa loob', t_room: 'Kapareho ng paligid', t_heating: 'Pinapainit', t_cooling: 'Lumalamig pa', t_rh: 'Halumigmig', t_rh_sub: 'Sa loob ng chamber', t_supply: 'Suplay ng makina',
+    t_chamber: 'Temperature sa loob', t_room: 'Room temperature', t_heating: 'Pinapainit', t_cooling: 'Lumalamig pa', t_rh: 'Humidity', t_rh_sub: 'Sa loob ng chamber', t_supply: 'Power supply',
     running_chip: 'May tumatakbong batch', remaining: 'Natitirang oras', view: 'TINGNAN', cooling_chip: 'Pinapalamig', cooling_home: 'Palamigin muna bago hawakan ang isda.',
-    prep_title: 'Ihanda ang makina', step_of: 'Hakbang {n} sa 4', step_of6: 'Hakbang {n} sa 6', s5: 'Detalye', s6: 'Kumpirmahin',
-    s1: 'Sukatin ang tray', s2: 'Ilagay ang isda', s3: 'Pinagmulan ng init', s4: 'Unang timbang',
+    prep_title: 'Ihanda ang makina', step_of: 'Step {n} sa 4', step_of6: 'Step {n} sa 6', s5: 'Detalye', s6: 'I-confirm',
+    s1: 'Sukatin ang tray', s2: 'Ilagay ang isda', s3: 'Heat source', s4: 'Kasalukuyang timbang',
     s1_h: 'Sukatin ang walang lamang tray', s1_b: 'Ilagay ang 6 na tray sa loob <b>nang walang isda</b> at isara ang pinto. Titimbangin ng makina ang tray at gagawing 0.00 kg, para isda lang ang mabibilang.',
-    scale_tag: 'Timbangan', s1_weighing: 'Tinitimbang ang tray…', s1_target: 'Itatakda', s1_tare: 'Tara (tare)', s1_btn: 'SUKATIN ANG TRAY', s1_done: 'Natara na ang tray',
-    s2_b: 'Ilatag ang isda sa bawat tray, isa-isa. Habang naglalagay, nakikita rito ang timbang ng isda.', fish_w: 'Timbang ng isda', tray_n: 'Tray {n} sa 6', full_hint: '~26 kg kapag puno',
+    scale_tag: 'Scale', s1_weighing: 'Tinitimbang ang tray…', s1_target: 'Magiging', s1_tare: 'Tare', s1_btn: 'SUKATIN ANG TRAY', s1_done: 'Natara na ang tray',
+    s2_b: 'Ilatag ang isda sa bawat tray, isa-isa. Habang naglalagay, nakikita rito ang timbang ng isda.', fish_w: 'Timbang ng isda', tray_n: 'Tray {n} sa 6', full_hint: 'Max {m} kg',
     close_door: 'Isara ang pinto pagkatapos maglagay ng isda.', door_closed_b: 'Nakasara ang pinto.', s2_btn: 'NAILAGAY NA AT NAISARA',
-    auto_found: 'Kusang nakita', mains_230: 'May kuryente · 230 V', no_mains: 'Walang kuryente', stove: 'Kalan na de-kahoy', glass_roof: 'Salaming bubong', picked: 'Napili',
-    heater: 'Heater', rec_temp: 'Inirerekomendang init', est_time: 'Tantiyang tagal', heater_ready: '3 × 1.5 kW · handa', heater_none: 'Hindi gagamitin', duct_ready: 'Nakakabit ang tubo', duct_none: 'Hindi nakakabit ang tubo', sun_now: 'Araw ngayon · {w} W',
-    other_src: 'IBANG PINAGMULAN', next: 'SUSUNOD', manual_pick: 'Pinili nang mano-mano',
-    s4_b: 'Kinukuha ang stable na timbang ng isda. Ito ang gagamitin para sa target.', s4_wait: 'Hinihintay maging stable…', confirm: 'KUMPIRMA', edit: 'AYUSIN', kg_manual: 'Itinama nang mano-mano',
-    nb_title: 'Bagong Batch', fish_type: 'Uri ng isda', other_fish: 'Iba pa', initial_w: 'Unang timbang', from_scale: 'Mula sa timbangan', target_w: 'Target na timbang',
-    formula: 'Mungkahi: {i} × (1 − 0.65) ÷ (1 − 0.40) = <b>{t} kg</b> (40 % na halumigmig)', temperature: 'Temperatura',
-    lim_kuryente: 'Kuryente: 50–75 °C · Hindi lalampas sa 80 °C', lim_biomass: 'Biomass: 70–78 °C (gabay lang · apoy ang nagpapainit)', lim_araw: 'Araw: Hindi nakokontrol (~45–55 °C)', not_ctrl: 'Hindi nakokontrol',
+    auto_found: 'Auto-detect', cur_weight: 'Kasalukuyang timbang', mains_230: 'May kuryente · 230 V', no_mains: 'Walang kuryente', stove: 'Kalan na de-kahoy', glass_roof: 'Glass roof', picked: 'Napili',
+    heater: 'Heater', rec_temp: 'Recommended na init', est_time: 'Estimated na tagal', heater_ready: '3 × 1.5 kW · handa', heater_none: 'Hindi gagamitin', duct_ready: 'Nakakabit ang tubo', duct_none: 'Hindi nakakabit ang tubo', sun_now: 'Solar ngayon · {w} W',
+    other_src: 'IBANG PINAGMULAN', next: 'SUSUNOD', manual_pick: 'Manual na pinili',
+    s4_b: 'Kinukuha ang stable na timbang ng isda. Ito ang gagamitin para sa target.', s4_wait: 'Hinihintay maging stable…', confirm: 'I-CONFIRM', edit: 'AYUSIN', kg_manual: 'Manual na itinama',
+    nb_title: 'Bagong Batch', fish_type: 'Uri ng isda', other_fish: 'Iba pa', initial_w: 'Kasalukuyang timbang', from_scale: 'Mula sa scale', target_w: 'Target na timbang',
+    formula: 'Suggested: {i} × (1 − 0.65) ÷ (1 − 0.40) = <b>{t} kg</b> (40 % moisture)', temperature: 'Temperature',
+    lim_kuryente: 'Kuryente: 50–75 °C · Hindi lalampas sa 80 °C', lim_biomass: 'Biomass: 70–78 °C (gabay lang · apoy ang nagpapainit)', lim_araw: 'Solar: Hindi kontrolado (~45–55 °C)', not_ctrl: 'Hindi kontrolado',
     type_fish: 'I-type ang uri ng isda', ok: 'OK', cancel: 'KANSELAHIN', enter_kg: 'Ilagay ang timbang (kg)',
-    cf_title: 'Kumpirmahin ang batch', batch: 'Batch', heat_src: 'Pinagmulan ng init', ends_when: 'Tapos kapag', ends_val: 'naabot ang target at stable ng 30 min', ends_time: 'ayon sa oras (walang timbang)',
+    cf_title: 'I-confirm ang batch', batch: 'Batch', heat_src: 'Heat source', ends_when: 'Tapos kapag', ends_val: 'naabot ang target at stable ng 30 min', ends_time: 'ayon sa oras (walang timbang)',
     src_k3: 'Kuryente (3 heater)', est_val: '≈ {d} · tapos ≈ {c}', before: 'Bago magsimula', ck1: 'Nakasara ang dalawang pinto', ck2: 'Walang bagay sa ibabaw ng heater cover', ck3: 'Malinis ang exhaust',
-    start_btn: 'KUMPIRMA AT SIMULAN', started: 'Nagsimula ang {id}', tick_all: 'Lagyan ng tsek ang lahat bago magsimula',
+    start_btn: 'I-CONFIRM AT SIMULAN', started: 'Nagsimula ang {id}', tick_all: 'Lagyan ng tsek ang lahat bago magsimula',
     started_at: 'Sinimulan {c} · {s} · {t}', ph_heat: 'Umiinit', ph_dry: 'Nagpapatuyo', ph_check: 'Sinusuri kung stable', ph_done: 'Tuyo na', ph_cool: 'Paglamig', ph_paused: 'Naka-pause',
-    weight: 'Timbang', to_target: '{i} kg → target {t} kg', humidity: 'Halumigmig', elapsed: 'Lumipas', trend: 'Takbo ng batch', l_weight: 'timbang', target_lbl: 'Target {t} kg',
-    set_cut: 'Itinakda {s} °C · cutoff 80 °C', set_solar: 'Araw · cutoff 80 °C',
-    cp_heater: 'Heater:', cp_fan: 'Bentilador:', cp_exh: 'Exhaust:', cp_door: 'Pinto:', cp_batt: 'Baterya:', on: 'bukas', off: 'patay', closed: 'Sarado', open: 'Bukas', stop: 'IHINTO',
+    weight: 'Timbang', to_target: '{i} kg → target {t} kg', humidity: 'Humidity', elapsed: 'Elapsed', trend: 'Batch trend', l_weight: 'timbang', target_lbl: 'Target {t} kg',
+    set_cut: 'Setpoint {s} °C · cutoff 80 °C', set_solar: 'Solar · cutoff 80 °C',
+    cp_heater: 'Heater:', cp_fan: 'Fan:', cp_exh: 'Exhaust:', cp_door: 'Pinto:', cp_batt: 'Baterya:', on: 'bukas', off: 'patay', closed: 'Sarado', open: 'Bukas', stop: 'IHINTO',
     stop_q: 'Ihinto ang batch {id}?', stop_b: 'Hindi na ito maitutuloy. Mase-save ito sa Rekord bilang Inihinto.', back: 'BUMALIK', stopped: 'Naihinto ang batch', check_left: 'Stable sa loob ng {m}', no_scale: 'walang timbang',
     dry_title: 'Tuyo na ang isda!', dry_lead: 'Naabot ang target na <b>{t} kg</b> at stable ng 30 minuto.', dry_lead_t: 'Natapos ayon sa oras (walang timbang).',
-    duration: 'Tagal', energy: 'Kuryente', hot: 'Mainit pa', cool_first: 'Palamigin muna', cool_sub: 'Patay ang heater, bukas ang bentilador.', before_touch: 'bago hawakan',
+    duration: 'Tagal', energy: 'Kuryente', hot: 'Mainit pa', cool_first: 'Palamigin muna', cool_sub: 'Patay ang heater, bukas ang fan.', before_touch: 'bago hawakan',
     cool_done: 'Pwede nang kunin ang isda', cool_done_sub: 'Malamig na ang tray. Pwede nang hawakan.', save_rec: 'ILAGAY SA REKORD', saved_rec: 'Naitala sa Rekord',
     rec_title: 'Rekord', f_all: 'Lahat', f_tapos: 'Tapos', f_inihinto: 'Inihinto', f_hindi: 'Hindi natapos',
-    sum_batches: 'Mga batch', sum_dried: 'Tuyong isda', sum_avg: 'Karaniwang tagal', sum_kwh: 'Kuryente',
+    sum_batches: 'Mga batch', sum_dried: 'Tuyong isda', sum_avg: 'Average na tagal', sum_kwh: 'Kuryente',
     th_batch: 'Batch', th_date: 'Petsa', th_fish: 'Isda', th_src: 'Init', th_w: 'Timbang', th_dur: 'Tagal', th_status: 'Status', no_rec: 'Wala pang rekord dito.',
     st_tapos: 'Tapos', st_inihinto: 'Inihinto', st_hindi_natapos: 'Hindi natapos', st_tumatakbo: 'Tumatakbo',
-    d_fish: 'Isda', d_date: 'Petsa', d_src: 'Init', d_temp: 'Temperatura', d_w: 'Timbang', d_target: 'Target', d_dur: 'Tagal', d_kwh: 'Kuryente', d_fuel: 'Panggatong',
-    d_temp_v: '{s} °C · max {m} °C', d_fuel_v: '{n} beses dinagdagan', d_fuel_0: 'Hindi ginamit', chart_title: 'Timbang at temperatura', events: 'Mga pangyayari', no_events: 'Walang naitalang pangyayari.',
+    d_fish: 'Isda', d_date: 'Petsa', d_src: 'Init', d_temp: 'Temperature', d_w: 'Timbang', d_target: 'Target', d_dur: 'Tagal', d_kwh: 'Kuryente', d_fuel: 'Panggatong',
+    d_temp_v: '{s} °C · max {m} °C', d_fuel_v: '{n} beses dinagdagan', d_fuel_0: 'Hindi ginamit', chart_title: 'Timbang at temperature', events: 'Mga event', no_events: 'Walang naitalang event.',
     export: 'I-EXPORT', exported: 'Na-save sa USB: {f}',
-    set_title: 'Mga Ayos', lang: 'Wika', bright: 'Liwanag ng screen', bright_sub: 'Lumalabo pagkatapos ng 2 minutong walang pindot', sound: 'Tunog ng babala', sound_sub: 'Buzzer at tunog para sa babala',
-    about: 'Tungkol sa makina', a_machine: 'Machine', a_ctrl: 'Controller', a_sw: 'Software', a_temp: 'Temperatura', a_rh: 'Halumigmig', a_scale: 'Timbangan', a_batt: 'Baterya',
+    set_title: 'Mga Ayos', lang: 'Language', bright: 'Brightness ng screen', bright_sub: 'Lumalabo pagkatapos ng 2 minutong walang pindot', sound: 'Alarm sound', sound_sub: 'Buzzer at tunog para sa warning',
+    about: 'Tungkol sa makina', a_machine: 'Machine', a_ctrl: 'Controller', a_sw: 'Software', a_temp: 'Temperature', a_rh: 'Humidity', a_scale: 'Scale', a_batt: 'Baterya',
     wipe: 'Burahin ang lahat ng rekord', wipe_sub: 'Hihingi ng kumpirmasyon', wipe_q: 'Burahin ang lahat ng rekord?', wipe_b: 'Mabubura ang {n} na batch sa makinang ito. Hindi na ito maibabalik.', wipe_next: 'OO, BURAHIN',
     wipe_q2: 'Sigurado ka ba?', wipe_ck: 'I-reset din ang numero ng batch (magsisimula ulit sa B-0001)', wipe_go: 'BURAHIN', wiped: 'Nabura ang lahat ng rekord',
     tech: 'Technician mode', tech_raw: 'Raw na sensor', tech_clock: 'Orasan (RTC)', close: 'ISARA',
-    help_title: 'Tulong', help_1: 'Pindutin ang <b>BAGONG BATCH</b> sa Tahanan para magsimula.', help_2: 'Sundin ang 4 na hakbang: tara ng tray, ilagay ang isda, pinagmulan ng init, unang timbang.', help_3: 'Kusang titigil ang batch kapag naabot ang target. Palamigin ng 20 minuto bago hawakan.', help_4: 'Kapag may babala, basahin ang nasa screen at sundin ang pindutan.', fullscreen: 'FULL SCREEN', exit_fs: 'LUMABAS SA FULL SCREEN', remote_line: 'Remote controller code',
+    help_title: 'Help', help_1: 'Pindutin ang <b>BAGONG BATCH</b> sa Tahanan para magsimula.', help_2: 'Sundin ang 6 na step: i-tare ang tray, ilagay ang isda, heat source, kasalukuyang timbang, detalye, i-confirm.', help_3: 'Kusang titigil ang batch kapag naabot ang target. Palamigin ng 20 minuto bago hawakan.', help_4: 'Kapag may babala, basahin ang nasa screen at sundin ang pindutan.', fullscreen: 'FULL SCREEN', exit_fs: 'LUMABAS SA FULL SCREEN', remote_line: 'Remote controller code',
     sev_crit: 'Kritikal', sev_warn: 'Babala', sev_machine: 'May problema sa makina', sev_batt: 'Abiso sa baterya',
-    w1_t: 'Nawalan ng kuryente', w1_b: 'Patay ang heater. Tuloy ang pagbabantay gamit ang baterya (<b>{p} %</b>, mga {h} oras). Bumababa ang init: <b>{T} °C</b>.', w1_q: 'Ituloy gamit ang biomass?', w1_qs: 'Ikabit ang tubo ng kalan, magsindi, at tuloy ang pagpapatuyo sa 70–78 °C.', w1_bio: 'ITULOY SA BIOMASS', w1_wait: 'HINTAYIN ANG KURYENTE', w1_stop: 'Ihinto ang batch', w1_waiting: 'Hinihintay ang kuryente · bentilador sa baterya',
+    w1_t: 'Nawalan ng kuryente', w1_b: 'Patay ang heater. Tuloy ang pagbabantay gamit ang baterya (<b>{p} %</b>, mga {h} oras). Bumababa ang init: <b>{T} °C</b>.', w1_q: 'Ituloy gamit ang biomass?', w1_qs: 'Ikabit ang tubo ng kalan, magsindi, at tuloy ang pagpapatuyo sa 70–78 °C.', w1_bio: 'ITULOY SA BIOMASS', w1_wait: 'HINTAYIN ANG KURYENTE', w1_stop: 'Ihinto ang batch', w1_waiting: 'Hinihintay ang kuryente · fan sa battery',
     w1b_toast: 'Bumalik ang kuryente', w1b_t: 'May kuryente na', w1b_b: 'Bumalik ang kuryente. Bumalik sa electric heater?', w1b_yes: 'OO', w1b_stay: 'MANATILI SA BIOMASS', w1b_resume: 'Bumalik ang kuryente · tuloy ang heater',
     bio_title: 'Ihanda ang biomass', bio1: 'Nakakabit ang tubo ng kalan sa makina', bio2: 'May sapat na panggatong sa hopper', bio3: 'Nakasindi na ang apoy', bio_ready: 'HANDA NA',
     bio_how: 'Paano mag-biomass', bio_steps: '1. Tanggalin ang takip ng fan inlet at ikabit ang V-band clamp.<br>2. Punuin ang hopper ng tuyong kahoy.<br>3. Sindihan sa feed slot; buksan ang primary air.<br>4. Aabot sa 70–78 °C sa loob ng 20–30 min.', bio_hot: 'Mainit ang kalan. Gumamit ng guwantes.',
     w3_t: 'Bumaba ang init', w3_b: 'Ang temperatura ay <b>{T} °C</b> (dapat 70–78 °C). Magdagdag ng panggatong at buksan nang kaunti ang primary air.', w3_ok: 'NADAGDAGAN NA', w3_later: 'MAMAYA',
     w4_t: 'Sobrang init', w4_b: '<b>{T} °C</b>, lampas sa itinakdang {s} °C. Pinatay ang heater at binuksan nang buo ang exhaust. Kusang babalik kapag bumaba sa {r} °C.', w4_b_bio: '<b>{T} °C</b>, lampas sa {s} °C. Binuksan nang buo ang exhaust. Bawasan ang panggatong o isara nang kaunti ang primary air.',
     w4_heater: 'Heater', w4_heater_v: 'Patay (0/3)', w4_damper: 'Exhaust damper', w4_damper_v: '100 % bukas', w4_cut: 'Hard cutoff', w4_cut_v: '80 °C · hindi pa naaabot', understood: 'NAUNAWAAN',
-    w5_t: 'Naabot ang 80 °C · Pinutol ang init', w5_b: 'Kusang pinutol ng safety thermostat ang kuryente sa heater. Bukas ang exhaust at tuloy ang bentilador para lumamig.', w5_c1: '{T} °C → bumababa', w5_c2: 'Heater: naka-lock', w5_c3: 'Bentilador: bukas',
+    w5_t: 'Naabot ang 80 °C · Pinutol ang init', w5_b: 'Kusang pinutol ng safety thermostat ang kuryente sa heater. Bukas ang exhaust at tuloy ang fan para lumamig.', w5_c1: '{T} °C → bumababa', w5_c2: 'Heater: naka-lock', w5_c3: 'Fan: bukas',
     w5_bn: 'Kapag bumaba na sa 60 °C, pindutin ang RESET ng thermostat sa loob ng compartment.', w5_reset: 'NA-RESET NA', w5_call: 'TUMAWAG SA TAGAPAMAHALA', w5_note: 'Magagamit ang NA-RESET NA kapag mas mababa na sa 60 °C ({T} °C ngayon).', w5_called: 'Tawagan ang tagapamahala ng samahan. Huwag buksan ang compartment habang mainit.',
     w6_t: 'Pinindot ang Emergency Stop', w6_b: 'Patay ang lahat ng heater at ang blower. Ligtas ang batch {id} at naka-save ang datos.', w6_b0: 'Patay ang lahat ng heater at ang blower. Walang tumatakbong batch.', w6_bn: 'Para magpatuloy: ayusin ang problema, saka i-ikot pakanan ang pulang button.',
     w6_go: 'ITULOY ANG BATCH', w6_stop: 'IHINTO ANG BATCH', w6_ok: 'TAPOS NA', w6_note: 'Magagamit ang ITULOY kapag na-release na ang button.', w6_note_ok: 'Na-release na ang button. Pwede nang ituloy.',
-    w7_t: 'Bukas ang pinto', w7_b: 'Naka-pause ang heater at bentilador para hindi masayang ang init. Isara ang pinto para kusang magpatuloy.', w7_open: 'Bukas nang {m} · bumaba ang init ng {d} °C', w7_hot: 'Mainit sa loob. Huwag hawakan ang heater cover.', w7_long: 'Mahigit 3 minuto nang bukas! Isara ang pinto.',
-    w8_t: 'Walang nakitang timbang', w8_b: 'Hindi mabasa ang timbangan (HX711 / load cell). Tuloy ang init, pero hindi kusang matatapos ang batch hangga\'t walang timbang.', w8_retry: 'SUBUKAN MULI', w8_cont: 'ITULOY NANG WALANG TIMBANG', w8_still: 'Hindi pa rin mabasa ang timbangan', w8_ok: 'Nababasa na ang timbangan',
-    w9_t: 'Sira ang sensor ng init', w9_b: 'Hindi mabasa ang thermocouple (K-type / MAX6675). Naka-lock na patay ang heater para sa kaligtasan. Tuloy ang bentilador.', w9_ok: 'Nababasa na ang sensor ng init',
-    w10_t: 'Mahina ang baterya · {p} %', w10_b: 'Mga <b>{h} oras</b> na lang ang natitira para sa bentilador at sensor. Kapag umabot sa 10 %, ise-save ang batch at ligtas na papatayin ang makina.', w10_stop: 'IHINTO AT I-SAVE',
+    w7_t: 'Bukas ang pinto', w7_b: 'Naka-pause ang heater at fan para hindi masayang ang init. Isara ang pinto para kusang magpatuloy.', w7_open: 'Bukas nang {m} · bumaba ang init ng {d} °C', w7_hot: 'Mainit sa loob. Huwag hawakan ang heater cover.', w7_long: 'Mahigit 3 minuto nang bukas! Isara ang pinto.',
+    w8_t: 'Walang nakitang timbang', w8_b: 'Hindi mabasa ang scale (HX711 / load cell). Tuloy ang init, pero hindi kusang matatapos ang batch hangga\'t walang timbang.', w8_retry: 'SUBUKAN MULI', w8_cont: 'ITULOY NANG WALANG TIMBANG', w8_still: 'Hindi pa rin mabasa ang scale', w8_ok: 'Nababasa na ang scale',
+    w9_t: 'Sira ang temperature sensor', w9_b: 'Hindi mabasa ang thermocouple (K-type / MAX6675). Naka-lock na patay ang heater para sa safety. Tuloy ang fan.', w9_ok: 'Nababasa na ang temperature sensor',
+    w10_t: 'Mahina ang baterya · {p} %', w10_b: 'Mga <b>{h} oras</b> na lang ang natitira para sa fan at sensor. Kapag umabot sa 10 %, ise-save ang batch at ligtas na papatayin ang makina.', w10_stop: 'IHINTO AT I-SAVE',
     w11_t: 'Kulang ang suplay', w11_b: 'Walang mapagkukunan ng init. Ikabit ang kalan o hintayin ang kuryente.', w11_retry: 'SUBUKAN MULI', w11_still: 'Wala pa ring mapagkukunan ng init',
     shut_t: 'Ligtas na pinatay ang makina', shut_b: 'Naubos ang baterya (10 %). Na-save ang {id} bilang “Hindi natapos”.', shut_b0: 'Naubos ang baterya (10 %).', shut_on: 'I-ON MULI',
     fire_only: 'Para lang sa biomass mode', no_run: 'Walang tumatakbong batch', power_out_idle: 'Nawalan ng kuryente · nasa baterya ang makina',
     ev_start: 'Nagsimula · {s} · {t} °C', ev_power_lost: 'Nawalan ng kuryente · lumipat sa baterya', ev_power_back: 'Bumalik ang kuryente', ev_bio: 'Itinuloy gamit ang biomass', ev_back_k: 'Bumalik sa kuryente',
     ev_drop: 'Bumaba ang init · {T} °C', ev_refuel: 'Nadagdagan ang panggatong', ev_over: 'Sobrang init · {T} °C · pinatay ang heater', ev_cut: '80 °C cutoff · pinutol ng thermostat', ev_reset: 'Na-reset ang thermostat',
-    ev_estop: 'Pinindot ang emergency stop', ev_estop_rel: 'Na-release ang emergency stop', ev_door: 'Binuksan ang pinto', ev_door_c: 'Isinara ang pinto · {m}', ev_scale: 'Hindi mabasa ang timbangan', ev_scale_ok: 'Nababasa na ang timbangan', ev_timemode: 'Itinuloy nang walang timbang (ayon sa oras)',
-    ev_tsens: 'Sira ang sensor ng init', ev_tsens_ok: 'Naayos ang sensor ng init', ev_batt: 'Mahina ang baterya · {p} %', ev_batt10: 'Baterya 10 % · ligtas na pinatay', ev_target: 'Naabot ang target · stable 30 min', ev_target_t: 'Natapos ayon sa oras', ev_stop: 'Inihinto ng gumagamit', ev_resume: 'Itinuloy pagkatapos mawalan ng kuryente'
+    ev_estop: 'Pinindot ang emergency stop', ev_estop_rel: 'Na-release ang emergency stop', ev_door: 'Binuksan ang pinto', ev_door_c: 'Isinara ang pinto · {m}', ev_scale: 'Hindi mabasa ang scale', ev_scale_ok: 'Nababasa na ang scale', ev_timemode: 'Itinuloy nang walang timbang (ayon sa oras)',
+    ev_tsens: 'Sira ang temperature sensor', ev_tsens_ok: 'Naayos ang temperature sensor', ev_batt: 'Mahina ang baterya · {p} %', ev_batt10: 'Baterya 10 % · ligtas na pinatay', ev_target: 'Naabot ang target · stable 30 min', ev_target_t: 'Natapos ayon sa oras', ev_stop: 'Inihinto ng gumagamit', ev_resume: 'Itinuloy pagkatapos mawalan ng kuryente'
   },
   en: {
     tagline: 'Dried fish even when it rains.',
@@ -632,16 +643,16 @@ const DICT = {
     t_chamber: 'Chamber temperature', t_room: 'Room temperature', t_heating: 'Heating', t_cooling: 'Still cooling down', t_rh: 'Humidity', t_rh_sub: 'Inside the chamber', t_supply: 'Power',
     running_chip: 'Batch running', remaining: 'Remaining time', view: 'VIEW', cooling_chip: 'Cooling', cooling_home: 'Let it cool before touching the fish.',
     prep_title: 'Prepare the machine', step_of: 'Step {n} of 4', step_of6: 'Step {n} of 6', s5: 'Batch details', s6: 'Confirm',
-    s1: 'Weigh empty trays', s2: 'Load the fish', s3: 'Heat source', s4: 'Initial weight',
+    s1: 'Weigh empty trays', s2: 'Load the fish', s3: 'Heat source', s4: 'Current weight',
     s1_h: 'Weigh the empty trays', s1_b: 'Put the 6 trays inside <b>without fish</b> and close the door. The machine weighs the trays and sets them to 0.00 kg, so only the fish is counted.',
     scale_tag: 'Scale', s1_weighing: 'Weighing the trays…', s1_target: 'Will be set to', s1_tare: 'Tare', s1_btn: 'WEIGH THE TRAYS', s1_done: 'Trays tared',
-    s2_b: 'Spread the fish on each tray, one at a time. The fish weight shows here while you load.', fish_w: 'Fish weight', tray_n: 'Tray {n} of 6', full_hint: '~26 kg when full',
+    s2_b: 'Spread the fish on each tray, one at a time. The fish weight shows here while you load.', fish_w: 'Fish weight', tray_n: 'Tray {n} of 6', full_hint: 'Max {m} kg',
     close_door: 'Close the door after loading the fish.', door_closed_b: 'The door is closed.', s2_btn: 'LOADED AND CLOSED',
-    auto_found: 'Auto-detected', mains_230: 'Mains on · 230 V', no_mains: 'No mains', stove: 'Wood-fired stove', glass_roof: 'Glazed roof', picked: 'Selected',
+    auto_found: 'Auto-detected', cur_weight: 'Current weight', mains_230: 'Mains on · 230 V', no_mains: 'No mains', stove: 'Wood-fired stove', glass_roof: 'Glazed roof', picked: 'Selected',
     heater: 'Heater', rec_temp: 'Recommended temperature', est_time: 'Estimated time', heater_ready: '3 × 1.5 kW · ready', heater_none: 'Not used', duct_ready: 'Stove duct attached', duct_none: 'Stove duct not attached', sun_now: 'Sun now · {w} W',
     other_src: 'OTHER SOURCE', next: 'NEXT', manual_pick: 'Chosen manually',
     s4_b: 'Reading the stable fish weight. It is used to set the target.', s4_wait: 'Waiting for a stable reading…', confirm: 'CONFIRM', edit: 'EDIT', kg_manual: 'Corrected manually',
-    nb_title: 'New Batch', fish_type: 'Fish type', other_fish: 'Other', initial_w: 'Initial weight', from_scale: 'From the scale', target_w: 'Target weight',
+    nb_title: 'New Batch', fish_type: 'Fish type', other_fish: 'Other', initial_w: 'Current weight', from_scale: 'From the scale', target_w: 'Target weight',
     formula: 'Suggested: {i} × (1 − 0.65) ÷ (1 − 0.40) = <b>{t} kg</b> (40 % moisture)', temperature: 'Temperature',
     lim_kuryente: 'Electric: 50–75 °C · Never above 80 °C', lim_biomass: 'Biomass: 70–78 °C (guide only · the fire sets the heat)', lim_araw: 'Solar: Not controlled (~45–55 °C)', not_ctrl: 'Not controlled',
     type_fish: 'Type the fish name', ok: 'OK', cancel: 'CANCEL', enter_kg: 'Enter the weight (kg)',
@@ -1219,15 +1230,15 @@ function prepBody(p) {
     '<div class="sbx g"><div class="tag">' + t('s1_target') + '</div><div class="big">0.00<small>kg</small></div><div class="sub">' + t('s1_tare') + '</div></div></div>' +
     '<button class="btn pri" id="pTareBtn" data-act="tare">' + ic('scale') + t('s1_btn') + '</button>';
   if (p.step === 2) return '<span class="iconTile">' + ic('fish') + '</span><h1 class="h1">' + t('s2') + '</h1><div class="body">' + t('s2_b') + '</div>' +
-    '<div class="loadbox"><div style="width:185px"><div class="tag">' + t('fish_w') + '</div><div class="big tnum" id="pFish" style="margin-top:8px"></div></div><div class="trays"><div class="hd"><span id="pTray"></span><span>' + t('full_hint') + '</span></div><div class="ov" id="pOv"></div><div class="seg" id="pSeg">' + '<i><b></b></i>'.repeat(6) + '</div></div></div>' +
+    '<div class="loadbox"><div style="width:185px"><div class="tag">' + t('fish_w') + '</div><div class="big tnum" id="pFish" style="margin-top:8px"></div></div><div class="trays"><div class="hd"><span id="pPct" class="tnum"></span><span>' + t('full_hint', { m: n1(FULL_KG) }) + '</span></div><div class="lbar"><i id="pOv"></i></div><div class="lscale"><span>0 kg</span><span>' + n1(FULL_KG / 2) + ' kg</span><span>' + n1(FULL_KG) + ' kg</span></div></div></div>' +
     '<div class="banner" id="pDoor"></div><button class="btn pri" id="pLoadBtn" data-act="loaded" style="margin-top:auto;flex:none">' + ic('check') + t('s2_btn') + '</button>';
   if (p.step === 3) {
     const card = (s, ds) => { const av = srcAvail(s), sel = p.source === s; return '<button class="src tap' + (sel ? ' sel' : '') + (av ? '' : ' na') + '" data-act="pickSrc" data-arg="' + s + '">' + ic(srcIcon(s)) + '<span class="nm">' + t('src_' + s) + '</span><span class="ds">' + ds + '</span>' + (sel ? '<span class="chip c-ok pk">' + ic('check') + t('picked') + '</span>' : '') + '</button>'; };
     return '<div style="display:flex;align-items:center"><h1 class="h1" style="margin:0">' + t('s3') + '</h1><span class="chip c-info" style="margin-left:auto">' + ic(p.auto ? 'radar' : 'pencil') + (p.auto ? t('auto_found') : t('manual_pick')) + '</span></div>' +
       '<div class="srcs">' + card('kuryente', M.mains ? t('mains_230') : t('no_mains')) + card('biomass', t('stove')) + card('araw', t('glass_roof')) + '</div>' +
-      '<div class="info rows" id="pInfo"></div><div class="btnrow" style="margin-top:22px"><button class="btn sec" data-act="otherSrc">' + t('other_src') + '</button><button class="btn pri" data-act="srcNext">' + ic('arrow-right') + t('next') + '</button></div>';
+      '<div class="info rows" id="pInfo"></div><div class="btnrow" style="margin-top:22px"><button class="btn pri" data-act="srcNext">' + ic('arrow-right') + t('next') + '</button></div>';
   }
-  return '<span class="iconTile">' + ic('scale') + '</span><h1 class="h1">' + t('s4') + '</h1><div class="body">' + t('s4_b') + '</div>' +
+  return '<span class="iconTile">' + ic('scale') + '</span><div id="pHead" class="whead"></div><div class="body">' + t('s4_b') + '</div>' +
     '<div style="display:flex;align-items:center;gap:22px;margin-top:30px"><div class="big tnum" id="pInit" style="font-size:88px"></div><span id="pInitChip"></span></div>' +
     '<div class="btnrow"><button class="btn sec" data-act="editInit">' + ic('pencil') + t('edit') + '</button><button class="btn pri" id="pInitBtn" data-act="initOk">' + ic('check') + t('confirm') + '</button></div>';
 }
@@ -1246,10 +1257,9 @@ function prepUpdate() {
   } else if (p.step === 2) {
     const w = Math.max(0, M.Wshow);
     setH('pFish', n1(w) + '<small>kg</small>');
-    const per = FULL_KG / 6, n = Math.min(6, Math.max(1, Math.ceil(w / per - 0.001)));
-    setT('pTray', t('tray_n', { n: n }));
-    const ov = $('pOv'); if (ov) ov.style.width = Math.min(100, 100 * w / FULL_KG) + '%';
-    const seg = $('pSeg'); if (seg) [...seg.children].forEach((el, i) => { el.firstChild.style.width = Math.max(0, Math.min(1, w / per - i)) * 100 + '%'; });
+    const pc = Math.min(100, 100 * w / FULL_KG);
+    setT('pPct', Math.round(pc) + ' %');
+    const ov = $('pOv'); if (ov) ov.style.width = pc + '%';
     const d = $('pDoor'); if (d) { const html = M.door ? ic('door') + t('close_door') : ic('door-closed') + t('door_closed_b'); if (d._h !== html) { d.innerHTML = html; d._h = html; d.className = 'banner ' + (M.door ? 'c-warn' : 'c-ok'); } }
     const btn = $('pLoadBtn'); if (btn) btn.disabled = !(scaleNet() > 1 && !M.door);
   } else if (p.step === 3) {
@@ -1257,7 +1267,8 @@ function prepUpdate() {
   } else if (p.step === 4) {
     if (!p.locked && performance.now() > p.lockAt && !M.scaleFault) { p.locked = true; p.initialKg = Math.round(scaleNet() * 10) / 10; }
     setH('pInit', (p.locked ? n1(p.initialKg) : n1(M.Wshow)) + '<small style="font-size:36px">kg</small>');
-    setH('pInitChip', p.locked ? '<span class="chip c-ok">' + ic(p.manual ? 'pencil' : 'radar') + (p.manual ? t('kg_manual') : t('auto_found')) + '</span>' : '<span class="chip c-grey">' + t('s4_wait') + '</span>');
+    setH('pHead', '<span class="whd ' + (p.locked ? 'on' : '') + '">' + (p.locked ? ic(p.manual ? 'pencil' : 'circle-check') : '<span class="wspin"></span>') + t('s4') + '</span>');
+    setH('pInitChip', p.locked && p.manual ? '<span class="chip c-ok">' + ic('pencil') + t('kg_manual') + '</span>' : '');
     const b = $('pInitBtn'); if (b) b.disabled = !p.locked;
   }
 }
