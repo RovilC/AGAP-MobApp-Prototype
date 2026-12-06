@@ -149,7 +149,7 @@ svg.i.fill{fill:currentColor}
 .sgok{margin-left:auto;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
 .sgok svg{color:#fff;stroke-width:3}
 .sgid{margin-left:auto;height:26px;font-size:13px;padding:0 10px;letter-spacing:0}
-.sgrp.done .stp{height:50px;font-size:16px} .sgrp.done .stp .n{width:30px;height:30px;font-size:17px}
+.sgrp.done .stp{height:50px;font-size:15px;gap:10px} .sgrp.done .stp .n{width:30px;height:30px;font-size:17px}
 .sl{overflow:hidden;text-overflow:ellipsis}
 .stp{height:60px;border-radius:14px;background:#fff;display:flex;align-items:center;padding:0 18px;gap:14px;font-size:18px;white-space:nowrap;font-weight:700;color:var(--text2);border:2px solid transparent;box-shadow:0 2px 8px rgba(10,42,102,.04)}
 .stp .n{width:36px;height:36px;border-radius:50%;background:var(--pale);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
@@ -175,7 +175,7 @@ svg.i.fill{fill:currentColor}
 .banner{display:flex;align-items:center;gap:14px;border-radius:14px;padding:0 20px;height:54px;font-size:17px;font-weight:700;margin-top:18px;margin-bottom:16px;flex:none}
 .banner svg{font-size:24px}
 .srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px}
-.src{height:158px;border-radius:18px;border:2px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.src{position:relative;height:172px;border-radius:18px;border:2px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .src svg{font-size:40px;color:var(--navy);stroke-width:1.8}
 .src .nm{font-size:24px;font-weight:800;color:var(--navy);margin-top:6px}
 .src .ds{font-size:16px;font-weight:600;color:var(--text2)}
@@ -191,7 +191,7 @@ svg.i.fill{fill:currentColor}
 .form{display:grid;grid-template-columns:597px 1fr;gap:22px;height:calc(100% - 70px)}
 .fcard{padding:28px}
 .fish{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.fbtn{height:78px;border-radius:16px;border:2px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:18px;font-weight:800;color:var(--navy)}
+.fbtn{height:84px;font-size:17px;border-radius:16px;border:2px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:18px;font-weight:800;color:var(--navy)}
 .fbtn svg{font-size:24px}
 .fbtn.sel{border-color:var(--blue);background:var(--pale);color:var(--blue)}
 .stepper{display:flex;align-items:center;gap:18px;margin-top:12px}
@@ -386,6 +386,25 @@ svg.i.fill{fill:currentColor}
 .landlang button{height:44px;padding:0 18px;border-radius:10px;font-size:16px;font-weight:700;color:#bcd0f5}
 .landlang button.on{background:#fff;color:var(--blue)}
 
+.src[disabled]{pointer-events:none}
+.stag{position:absolute;top:10px;left:10px;height:24px;border-radius:12px;padding:0 10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center}
+.stag.el{background:var(--pale);color:var(--blue)} .stag.alt{background:var(--warn-bg);color:var(--warn-t)}
+.src.sel .stag.el{background:#fff}
+.tval{margin-left:auto;font-size:30px;font-weight:800;color:var(--navy)}
+.tsl{display:flex;align-items:center;gap:14px;margin-top:14px}
+.tsl .sbtn{width:60px;height:60px;border-radius:14px;flex:none;background:var(--blue);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center}
+.tsl .sbtn svg{stroke-width:3}
+.trk{position:relative;flex:1;height:22px;border-radius:11px;background:var(--pale);touch-action:none;cursor:pointer}
+.trk .tlow{position:absolute;left:0;top:0;bottom:0;width:66.67%;border-radius:11px 0 0 11px;background:repeating-linear-gradient(135deg,#fde3e1 0 6px,#fdeceb 6px 12px)}
+.trk i{position:absolute;left:0;top:0;bottom:0;border-radius:11px;background:var(--blue)}
+.trk b{position:absolute;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#fff;border:4px solid var(--blue);box-shadow:0 3px 10px rgba(10,42,102,.25)}
+.tticks{position:relative;height:18px;margin:6px 74px 0;font-size:13px;font-weight:700;color:var(--text2)}
+.tticks span{position:absolute;transform:translateX(-50%)} .tticks span:first-child{left:0} .tticks span:last-child{left:100%}
+.note.red{color:var(--danger);font-weight:700}
+.note.red svg{vertical-align:-3px}
+
+.hr .tile{flex:1;display:flex;flex-direction:column;justify-content:center}
+
 </style>
 </head>
 <body>
@@ -575,7 +594,7 @@ const DICT = {
   fil: {
     tagline: 'Tuyong isda kahit maulan.', off_t: 'Naka-off ang makina', land_sub: 'Hybrid fish dryer · Kuryente · Biomass · Solar', land_start: 'SIMULAN', off_b: 'Pindutin ang power button para i-on', off_starting: 'Binubuksan…', power_off: 'I-OFF ANG MAKINA',
     nav_home: 'Home', nav_monitor: 'Monitor', nav_records: 'Rekord', nav_settings: 'Settings', nav_help: 'Help',
-    src_kuryente: 'Kuryente', src_biomass: 'Biomass', src_araw: 'Solar',
+    src_kuryente: 'Kuryente', src_biomass: 'Biomass', src_araw: 'Sun-dry',
     pw_grid: 'Grid 230 V', pw_batt: 'Baterya {p}%', pw_solar: 'Solar {w} W',
     boot_title: 'Sinusuri ang makina…', boot_temp: 'Temperature', boot_rh: 'Humidity', boot_scale: 'Scale', boot_power: 'Kuryente', boot_batt: 'Baterya', boot_safety: 'Emergency stop at 80 °C cutoff',
     boot_ok: 'OK · {v}', boot_mains: 'May kuryente · 230 V', boot_nomains: 'Walang kuryente · baterya', boot_ready: 'Handa', boot_problem: 'May problema', boot_retry: 'SUBUKAN MULI', boot_skip: 'ITULOY PA RIN', boot_wait: 'Sinusuri…',
@@ -585,25 +604,25 @@ const DICT = {
     t_chamber: 'Temperature sa loob', t_room: 'Room temperature', t_heating: 'Pinapainit', t_cooling: 'Lumalamig pa', t_rh: 'Humidity', t_rh_sub: 'Sa loob ng chamber', t_supply: 'Power supply',
     running_chip: 'May tumatakbong batch', remaining: 'Natitirang oras', view: 'TINGNAN', cooling_chip: 'Pinapalamig', cooling_home: 'Palamigin muna bago hawakan ang isda.',
     prep_title: 'Ihanda ang makina', step_of: 'Step {n} sa 4', step_of6: 'Step {n} sa 6', s5: 'Detalye', s6: 'I-confirm',
-    s1: 'Sukatin ang tray', s2: 'Ilagay ang isda', s3: 'Heat source', s4: 'Kasalukuyang timbang',
+    s1: 'Sukatin ang tray', s2: 'Ilagay ang isda', s3: 'Drying systems', s4: 'Kasalukuyang timbang',
     s1_h: 'Sukatin ang walang lamang tray', s1_b: 'Ilagay ang 6 na tray sa loob <b>nang walang isda</b> at isara ang pinto. Titimbangin ng makina ang tray at gagawing 0.00 kg, para isda lang ang mabibilang.',
     scale_tag: 'Scale', s1_weighing: 'Tinitimbang ang tray…', s1_target: 'Magiging', s1_tare: 'Tare', s1_btn: 'SUKATIN ANG TRAY', s1_done: 'Natara na ang tray',
     s2_b: 'Ilatag ang isda sa bawat tray, isa-isa. Habang naglalagay, nakikita rito ang timbang ng isda.', fish_w: 'Timbang ng isda', tray_n: 'Tray {n} sa 6', full_hint: 'Max {m} kg',
     close_door: 'Isara ang pinto pagkatapos maglagay ng isda.', door_closed_b: 'Nakasara ang pinto.', s2_btn: 'NAILAGAY NA AT NAISARA',
-    auto_found: 'Auto-detect', cur_weight: 'Kasalukuyang timbang', mains_230: 'May kuryente · 230 V', no_mains: 'Walang kuryente', stove: 'Kalan na de-kahoy', glass_roof: 'Glass roof', picked: 'Napili',
+    auto_found: 'Auto-detect', cur_weight: 'Kasalukuyang timbang', mains_230: 'May kuryente · 230 V', no_mains: 'Walang kuryente', stove: 'Kalan na de-kahoy', glass_roof: 'Glass roof', picked: 'Napili', tag_el: 'Electrical', tag_alt: 'Alternative', heat_from: 'Init mula sa', pick_sys: 'Pumili ng drying system', exfan: 'Exhaust fan', exfan_on: 'Bukas · dagdag na kuryente', exfan_off: 'Hindi kailangan', cp_exfan: 'Exhaust fan:',
     heater: 'Heater', rec_temp: 'Recommended na init', est_time: 'Estimated na tagal', heater_ready: '3 × 1.5 kW · handa', heater_none: 'Hindi gagamitin', duct_ready: 'Nakakabit ang tubo', duct_none: 'Hindi nakakabit ang tubo', sun_now: 'Solar ngayon · {w} W',
     other_src: 'IBANG PINAGMULAN', next: 'SUSUNOD', manual_pick: 'Manual na pinili',
     s4_b: 'Kinukuha ang stable na timbang ng isda. Ito ang gagamitin para sa target.', s4_wait: 'Hinihintay maging stable…', confirm: 'I-CONFIRM', edit: 'AYUSIN', kg_manual: 'Manual na itinama',
     nb_title: 'Bagong Batch', fish_type: 'Uri ng isda', other_fish: 'Iba pa', initial_w: 'Kasalukuyang timbang', from_scale: 'Mula sa scale', target_w: 'Target na timbang',
     formula: 'Suggested: {i} × (1 − 0.65) ÷ (1 − 0.40) = <b>{t} kg</b> (40 % moisture)', temperature: 'Temperature',
-    lim_kuryente: 'Kuryente: 50–75 °C · Hindi lalampas sa 80 °C', lim_biomass: 'Biomass: 70–78 °C (gabay lang · apoy ang nagpapainit)', lim_araw: 'Solar: Hindi kontrolado (~45–55 °C)', not_ctrl: 'Hindi kontrolado',
+    lim_kuryente: 'Recommended na 70 °C', lim_biomass: 'Recommended na 70–78 °C (gabay lang · apoy ang nagpapainit)', lim_araw: 'Sun-dry: hindi kontrolado ang init (~45–55 °C)', lim_low: 'Mas mababa sa 70 °C — maaaring mas matagal ang pagpapatuyo kaysa inaasahan.', not_ctrl: 'Hindi kontrolado',
     type_fish: 'I-type ang uri ng isda', ok: 'OK', cancel: 'KANSELAHIN', enter_kg: 'Ilagay ang timbang (kg)',
-    cf_title: 'I-confirm ang batch', batch: 'Batch', heat_src: 'Heat source', ends_when: 'Tapos kapag', ends_val: 'naabot ang target at stable ng 30 min', ends_time: 'ayon sa oras (walang timbang)',
+    cf_title: 'I-confirm ang batch', batch: 'Batch', heat_src: 'Drying system', ends_when: 'Tapos kapag', ends_val: 'naabot ang target at stable ng 30 min', ends_time: 'ayon sa oras (walang timbang)',
     src_k3: 'Kuryente (3 heater)', est_val: '≈ {d} · tapos ≈ {c}', before: 'Bago magsimula', ck1: 'Nakasara ang dalawang pinto', ck2: 'Walang bagay sa ibabaw ng heater cover', ck3: 'Malinis ang exhaust',
     start_btn: 'I-CONFIRM AT SIMULAN', started: 'Nagsimula ang {id}', tick_all: 'Lagyan ng tsek ang lahat bago magsimula',
     started_at: 'Sinimulan {c} · {s} · {t}', ph_heat: 'Umiinit', ph_dry: 'Nagpapatuyo', ph_check: 'Sinusuri kung stable', ph_done: 'Tuyo na', ph_cool: 'Paglamig', ph_paused: 'Naka-pause',
     weight: 'Timbang', to_target: '{i} kg → target {t} kg', humidity: 'Humidity', elapsed: 'Elapsed', trend: 'Batch trend', l_weight: 'timbang', target_lbl: 'Target {t} kg',
-    set_cut: 'Setpoint {s} °C · cutoff 80 °C', set_solar: 'Solar · cutoff 80 °C',
+    set_cut: 'Setpoint {s} °C · cutoff 80 °C', set_solar: 'Sun-dry · cutoff 80 °C',
     cp_heater: 'Heater:', cp_fan: 'Fan:', cp_exh: 'Exhaust:', cp_door: 'Pinto:', cp_batt: 'Baterya:', on: 'bukas', off: 'patay', closed: 'Sarado', open: 'Bukas', stop: 'IHINTO',
     stop_q: 'Ihinto ang batch {id}?', stop_b: 'Hindi na ito maitutuloy. Mase-save ito sa Rekord bilang Inihinto.', back: 'BUMALIK', stopped: 'Naihinto ang batch', check_left: 'Stable sa loob ng {m}', no_scale: 'walang timbang',
     dry_title: 'Tuyo na ang isda!', dry_lead: 'Naabot ang target na <b>{t} kg</b> at stable ng 30 minuto.', dry_lead_t: 'Natapos ayon sa oras (walang timbang).',
@@ -621,7 +640,7 @@ const DICT = {
     wipe: 'Burahin ang lahat ng rekord', wipe_sub: 'Hihingi ng kumpirmasyon', wipe_q: 'Burahin ang lahat ng rekord?', wipe_b: 'Mabubura ang {n} na batch sa makinang ito. Hindi na ito maibabalik.', wipe_next: 'OO, BURAHIN',
     wipe_q2: 'Sigurado ka ba?', wipe_ck: 'I-reset din ang numero ng batch (magsisimula ulit sa B-0001)', wipe_go: 'BURAHIN', wiped: 'Nabura ang lahat ng rekord',
     tech: 'Technician mode', tech_raw: 'Raw na sensor', tech_clock: 'Orasan (RTC)', close: 'ISARA',
-    help_title: 'Help', help_1: 'Pindutin ang <b>BAGONG BATCH</b> sa Tahanan para magsimula.', help_2: 'Sundin ang 6 na step: i-tare ang tray, ilagay ang isda, heat source, kasalukuyang timbang, detalye, i-confirm.', help_3: 'Kusang titigil ang batch kapag naabot ang target. Palamigin ng 20 minuto bago hawakan.', help_4: 'Kapag may babala, basahin ang nasa screen at sundin ang pindutan.', fullscreen: 'FULL SCREEN', exit_fs: 'LUMABAS SA FULL SCREEN', remote_line: 'Remote controller code',
+    help_title: 'Help', help_1: 'Pindutin ang <b>BAGONG BATCH</b> sa Tahanan para magsimula.', help_2: 'Sundin ang 6 na step: i-tare ang tray, ilagay ang isda, drying system, kasalukuyang timbang, detalye, i-confirm.', help_3: 'Kusang titigil ang batch kapag naabot ang target. Palamigin ng 20 minuto bago hawakan.', help_4: 'Kapag may babala, basahin ang nasa screen at sundin ang pindutan.', fullscreen: 'FULL SCREEN', exit_fs: 'LUMABAS SA FULL SCREEN', remote_line: 'Remote controller code',
     sev_crit: 'Kritikal', sev_warn: 'Babala', sev_machine: 'May problema sa makina', sev_batt: 'Abiso sa baterya',
     w1_t: 'Nawalan ng kuryente', w1_b: 'Patay ang heater. Tuloy ang pagbabantay gamit ang baterya (<b>{p} %</b>, mga {h} oras). Bumababa ang init: <b>{T} °C</b>.', w1_q: 'Ituloy gamit ang biomass?', w1_qs: 'Ikabit ang tubo ng kalan, magsindi, at tuloy ang pagpapatuyo sa 70–78 °C.', w1_bio: 'ITULOY SA BIOMASS', w1_wait: 'HINTAYIN ANG KURYENTE', w1_stop: 'Ihinto ang batch', w1_waiting: 'Hinihintay ang kuryente · fan sa battery',
     w1b_toast: 'Bumalik ang kuryente', w1b_t: 'May kuryente na', w1b_b: 'Bumalik ang kuryente. Bumalik sa electric heater?', w1b_yes: 'OO', w1b_stay: 'MANATILI SA BIOMASS', w1b_resume: 'Bumalik ang kuryente · tuloy ang heater',
@@ -649,7 +668,7 @@ const DICT = {
   en: {
     tagline: 'Dried fish even when it rains.', off_t: 'The machine is off', land_sub: 'Hybrid fish dryer · Electric · Biomass · Solar', land_start: 'START', off_b: 'Press the power button to turn it on', off_starting: 'Starting…', power_off: 'TURN OFF THE MACHINE',
     nav_home: 'Home', nav_monitor: 'Monitor', nav_records: 'Records', nav_settings: 'Settings', nav_help: 'Help',
-    src_kuryente: 'Electric', src_biomass: 'Biomass', src_araw: 'Solar',
+    src_kuryente: 'Electric', src_biomass: 'Biomass', src_araw: 'Sun-dry',
     pw_grid: 'Grid 230 V', pw_batt: 'Battery {p}%', pw_solar: 'Solar {w} W',
     boot_title: 'Checking the machine…', boot_temp: 'Temperature', boot_rh: 'Humidity', boot_scale: 'Scale', boot_power: 'Mains power', boot_batt: 'Battery', boot_safety: 'Emergency stop and 80 °C cutoff',
     boot_ok: 'OK · {v}', boot_mains: 'Mains on · 230 V', boot_nomains: 'No mains · battery', boot_ready: 'Ready', boot_problem: 'Problem found', boot_retry: 'TRY AGAIN', boot_skip: 'CONTINUE ANYWAY', boot_wait: 'Checking…',
@@ -659,25 +678,25 @@ const DICT = {
     t_chamber: 'Chamber temperature', t_room: 'Room temperature', t_heating: 'Heating', t_cooling: 'Still cooling down', t_rh: 'Humidity', t_rh_sub: 'Inside the chamber', t_supply: 'Power',
     running_chip: 'Batch running', remaining: 'Remaining time', view: 'VIEW', cooling_chip: 'Cooling', cooling_home: 'Let it cool before touching the fish.',
     prep_title: 'Prepare the machine', step_of: 'Step {n} of 4', step_of6: 'Step {n} of 6', s5: 'Batch details', s6: 'Confirm',
-    s1: 'Weigh empty trays', s2: 'Load the fish', s3: 'Heat source', s4: 'Current weight',
+    s1: 'Weigh empty trays', s2: 'Load the fish', s3: 'Drying systems', s4: 'Current weight',
     s1_h: 'Weigh the empty trays', s1_b: 'Put the 6 trays inside <b>without fish</b> and close the door. The machine weighs the trays and sets them to 0.00 kg, so only the fish is counted.',
     scale_tag: 'Scale', s1_weighing: 'Weighing the trays…', s1_target: 'Will be set to', s1_tare: 'Tare', s1_btn: 'WEIGH THE TRAYS', s1_done: 'Trays tared',
     s2_b: 'Spread the fish on each tray, one at a time. The fish weight shows here while you load.', fish_w: 'Fish weight', tray_n: 'Tray {n} of 6', full_hint: 'Max {m} kg',
     close_door: 'Close the door after loading the fish.', door_closed_b: 'The door is closed.', s2_btn: 'LOADED AND CLOSED',
-    auto_found: 'Auto-detected', cur_weight: 'Current weight', mains_230: 'Mains on · 230 V', no_mains: 'No mains', stove: 'Wood-fired stove', glass_roof: 'Glazed roof', picked: 'Selected',
+    auto_found: 'Auto-detected', cur_weight: 'Current weight', mains_230: 'Mains on · 230 V', no_mains: 'No mains', stove: 'Wood-fired stove', glass_roof: 'Glazed roof', picked: 'Selected', tag_el: 'Electrical', tag_alt: 'Alternative', heat_from: 'Heat from', pick_sys: 'Choose a drying system', exfan: 'Exhaust fan', exfan_on: 'On · uses more electricity', exfan_off: 'Not needed', cp_exfan: 'Exhaust fan:',
     heater: 'Heater', rec_temp: 'Recommended temperature', est_time: 'Estimated time', heater_ready: '3 × 1.5 kW · ready', heater_none: 'Not used', duct_ready: 'Stove duct attached', duct_none: 'Stove duct not attached', sun_now: 'Sun now · {w} W',
     other_src: 'OTHER SOURCE', next: 'NEXT', manual_pick: 'Chosen manually',
     s4_b: 'Reading the stable fish weight. It is used to set the target.', s4_wait: 'Waiting for a stable reading…', confirm: 'CONFIRM', edit: 'EDIT', kg_manual: 'Corrected manually',
     nb_title: 'New Batch', fish_type: 'Fish type', other_fish: 'Other', initial_w: 'Current weight', from_scale: 'From the scale', target_w: 'Target weight',
     formula: 'Suggested: {i} × (1 − 0.65) ÷ (1 − 0.40) = <b>{t} kg</b> (40 % moisture)', temperature: 'Temperature',
-    lim_kuryente: 'Electric: 50–75 °C · Never above 80 °C', lim_biomass: 'Biomass: 70–78 °C (guide only · the fire sets the heat)', lim_araw: 'Solar: Not controlled (~45–55 °C)', not_ctrl: 'Not controlled',
+    lim_kuryente: 'Recommended 70 °C', lim_biomass: 'Recommended 70–78 °C (guide only · the fire sets the heat)', lim_araw: 'Sun-dry: heat not controlled (~45–55 °C)', lim_low: 'Below 70 °C — drying may take longer than expected.', not_ctrl: 'Not controlled',
     type_fish: 'Type the fish name', ok: 'OK', cancel: 'CANCEL', enter_kg: 'Enter the weight (kg)',
-    cf_title: 'Confirm the batch', batch: 'Batch', heat_src: 'Heat source', ends_when: 'Ends when', ends_val: 'target reached and stable for 30 min', ends_time: 'by time (no scale)',
+    cf_title: 'Confirm the batch', batch: 'Batch', heat_src: 'Drying system', ends_when: 'Ends when', ends_val: 'target reached and stable for 30 min', ends_time: 'by time (no scale)',
     src_k3: 'Electric (3 heaters)', est_val: '≈ {d} · done ≈ {c}', before: 'Before starting', ck1: 'Both doors are closed', ck2: 'Nothing on top of the heater cover', ck3: 'Exhaust is clear',
     start_btn: 'CONFIRM & START', started: '{id} started', tick_all: 'Tick every box before starting',
     started_at: 'Started {c} · {s} · {t}', ph_heat: 'Heating up', ph_dry: 'Drying', ph_check: 'Checking stability', ph_done: 'Dry', ph_cool: 'Cooling', ph_paused: 'Paused',
     weight: 'Weight', to_target: '{i} kg → target {t} kg', humidity: 'Humidity', elapsed: 'Elapsed', trend: 'Batch trend', l_weight: 'weight', target_lbl: 'Target {t} kg',
-    set_cut: 'Set {s} °C · cutoff 80 °C', set_solar: 'Solar · cutoff 80 °C',
+    set_cut: 'Set {s} °C · cutoff 80 °C', set_solar: 'Sun-dry · cutoff 80 °C',
     cp_heater: 'Heater:', cp_fan: 'Fans:', cp_exh: 'Exhaust:', cp_door: 'Door:', cp_batt: 'Battery:', on: 'on', off: 'off', closed: 'Closed', open: 'Open', stop: 'STOP',
     stop_q: 'Stop batch {id}?', stop_b: 'It cannot be resumed. It will be saved in Records as Stopped.', back: 'GO BACK', stopped: 'Batch stopped', check_left: 'Stable in {m}', no_scale: 'no scale',
     dry_title: 'Fish is dry!', dry_lead: 'Reached the <b>{t} kg</b> target and stable for 30 minutes.', dry_lead_t: 'Finished by time (no scale).',
@@ -695,7 +714,7 @@ const DICT = {
     wipe: 'Clear all records', wipe_sub: 'Asks for confirmation', wipe_q: 'Clear all records?', wipe_b: '{n} batches on this machine will be deleted. This cannot be undone.', wipe_next: 'YES, CLEAR',
     wipe_q2: 'Are you sure?', wipe_ck: 'Also reset the batch number (start again at B-0001)', wipe_go: 'CLEAR', wiped: 'All records cleared',
     tech: 'Technician mode', tech_raw: 'Raw sensors', tech_clock: 'Clock (RTC)', close: 'CLOSE',
-    help_title: 'Help', help_1: 'Press <b>NEW BATCH</b> on Home to begin.', help_2: 'Follow the 4 steps: tare the trays, load the fish, heat source, initial weight.', help_3: 'The batch stops by itself at the target. Let it cool 20 minutes before touching.', help_4: 'If a warning appears, read the screen and press the button it shows.', fullscreen: 'FULL SCREEN', exit_fs: 'EXIT FULL SCREEN', remote_line: 'Remote controller code',
+    help_title: 'Help', help_1: 'Press <b>NEW BATCH</b> on Home to begin.', help_2: 'Follow the 6 steps: tare the trays, load the fish, drying system, current weight, details, confirm.', help_3: 'The batch stops by itself at the target. Let it cool 20 minutes before touching.', help_4: 'If a warning appears, read the screen and press the button it shows.', fullscreen: 'FULL SCREEN', exit_fs: 'EXIT FULL SCREEN', remote_line: 'Remote controller code',
     sev_crit: 'Critical', sev_warn: 'Warning', sev_machine: 'Machine problem', sev_batt: 'Battery notice',
     w1_t: 'Power outage', w1_b: 'Heater off. Monitoring continues on battery (<b>{p} %</b>, about {h} hours). Temperature falling: <b>{T} °C</b>.', w1_q: 'Continue with biomass?', w1_qs: 'Attach the stove duct, light the fire and keep drying at 70–78 °C.', w1_bio: 'CONTINUE WITH BIOMASS', w1_wait: 'WAIT FOR POWER', w1_stop: 'Stop the batch', w1_waiting: 'Waiting for power · fans on battery',
     w1b_toast: 'Power restored', w1b_t: 'Power is back', w1b_b: 'Mains power returned. Switch back to the electric heater?', w1b_yes: 'YES', w1b_stay: 'STAY ON BIOMASS', w1b_resume: 'Power restored · heater resumed',
@@ -722,7 +741,7 @@ const DICT = {
   }
 };
 const MONTHS = { fil: ['Ene', 'Peb', 'Mar', 'Abr', 'May', 'Hun', 'Hul', 'Ago', 'Set', 'Okt', 'Nob', 'Dis'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
-const FISH = { Galunggong: { en: 'Round scad' }, Dilis: { en: 'Anchovy' }, Tamban: { en: 'Sardine' }, Tilapia: { en: 'Tilapia' } };
+const FISH = { Galunggong: { en: 'Round scad' }, Dilis: { en: 'Anchovy' }, Tamban: { en: 'Sardine' } };
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function t(key, vars) {
   const L = (window.APP && APP.lang) || 'fil';
@@ -744,12 +763,12 @@ const settings0 = LS.get('agap.settings', {});
 const APP = window.APP = {
   lang: settings0.lang || 'fil', bright: settings0.bright != null ? settings0.bright : 0.8, sound: settings0.sound !== false,
   remoteOn: settings0.remoteOn !== false,
-  speed: settings0.speed || 90,
+  speed: settings0.speed || 90, speedMode: settings0.speedMode || 'auto',
   counter: LS.get('agap.counter', 0), records: LS.get('agap.records', []),
   batch: null, clock: Date.now(), coolUntil: 0, coolChimed: true,
   prep: null, form: null, screen: 'boot', shutdown: false
 };
-function saveSettings() { LS.set('agap.settings', { lang: APP.lang, bright: APP.bright, sound: APP.sound, remoteOn: APP.remoteOn, speed: APP.speed }); }
+function saveSettings() { LS.set('agap.settings', { lang: APP.lang, bright: APP.bright, sound: APP.sound, remoteOn: APP.remoteOn, speed: APP.speed, speedMode: APP.speedMode }); }
 function saveRecords() { LS.set('agap.records', APP.records); LS.set('agap.counter', APP.counter); }
 
 /* machine (hardware) state */
@@ -782,7 +801,9 @@ function simEst(W0, target, set, src, T0, We) {
 function targetFor(kg) { return Math.round(kg * (1 - 0.65) / (1 - 0.40) * 10) / 10; }
 function setpoint() { const b = APP.batch; return b ? b.setTempC : 70; }
 function curSource() { return APP.batch ? APP.batch.src : (APP.prep && APP.prep.source) || (M.mains ? 'kuryente' : 'biomass'); }
-function detectSource() { if (M.mains) return 'kuryente'; if (M.duct) return 'biomass'; if (solarW() >= 50) return 'araw'; return null; }
+function detectSource() { return M.mains ? 'kuryente' : null; }
+const TEMP_MIN = 50, TEMP_MAX = 80; // setpoint range; 80 °C is the cap
+function hiLim(set) { return Math.min(set + 1, 79.2); } function loLim(set) { return Math.min(set - 1, 78.2); } function ovLim(set) { return Math.min(set + 5, 79.5); } function ovRel(set) { return Math.min(set + 2, 77.5); }
 
 function batchActive() { const b = APP.batch; return !!(b && b.status === 'tumatakbo' && !b.phaseDone); }
 function heatingWanted() { const b = APP.batch; return !!(b && b.status === 'tumatakbo' && (b.phase === 'heat' || b.phase === 'dry' || b.phase === 'check')); }
@@ -793,12 +814,12 @@ function physics(dh) {
   const running = heatingWanted();
   let q = 0;
   // electric heater: on/off with ±1 °C hysteresis, forced off on overheat, door, E-stop, cutoff, outage, sensor fault
-  if (M.T > set + 5) M.overLatch = true;
-  if (M.overLatch && M.T < set + 2) M.overLatch = false;
+  if (M.T > ovLim(set)) M.overLatch = true;
+  if (M.overLatch && M.T < ovRel(set)) M.overLatch = false;
   const allowed = running && src === 'kuryente' && M.mains && !M.door && !M.estop && !M.thermoOpen && !M.tFault && !M.overLatch;
   if (!allowed) M.heater = false;
-  else if (M.T < set - 1) M.heater = true;
-  else if (M.T > set + 1) M.heater = false;
+  else if (M.T < loLim(set)) M.heater = true;
+  else if (M.T > hiLim(set)) M.heater = false;
   if (M.heater) q += 120;
   // biomass stove
   if (M.fireOn) { M.F = Math.max(0, M.F - 0.28 * dh); q += 150 * M.F; if (M.F <= 0) M.fireOn = false; }
@@ -810,6 +831,7 @@ function physics(dh) {
   else if (src === 'biomass' && running) M.damper = Math.min(1, Math.max(0.2, 0.4 + (M.T - 74) / 6));
   else if (running) M.damper = 0.4;
   else M.damper = b && (b.phase === 'done' || b.phase === 'cool') ? 1 : 0;
+  M.exFan = running && src !== 'kuryente' && !M.estop && !M.door;
   M.fans = !!b && !M.estop && !M.door && b.status === 'tumatakbo' || (APP.coolUntil > APP.clock && !M.estop);
   let loss = 2.3 * (0.6 + M.damper);
   if (!b || b.status !== 'tumatakbo') loss = 2.3;
@@ -827,9 +849,9 @@ function physics(dh) {
   M.rh += (tgtRh - M.rh) * Math.min(1, dh * 6);
   // battery: charge on grid, drain 55 W from 1280 Wh otherwise
   if (M.mains && !M.battHold) M.battery = Math.min(100, M.battery + 12 * dh);
-  else if (!M.mains) M.battery = Math.max(0, M.battery - 55 / 1280 * 100 * dh);
+  else if (!M.mains) M.battery = Math.max(0, M.battery - (55 + (M.exFan ? 40 : 0)) / 1280 * 100 * dh);
   // grid energy
-  if (b && b.status === 'tumatakbo' && M.mains && b.phase !== 'cool') b.gridKWh += ((M.heater ? 4.5 : 0) + 0.12) * dh;
+  if (b && b.status === 'tumatakbo' && M.mains && b.phase !== 'cool') b.gridKWh += ((M.heater ? 4.5 : 0) + 0.12 + (M.exFan ? 0.04 : 0)) * dh;
   if (b && M.T > b.maxTempC && b.status === 'tumatakbo') b.maxTempC = M.T;
   if (b) { b.tAcc = (b.tAcc || 0) + M.T * dh; b.tAccH = (b.tAccH || 0) + dh; }
 }
@@ -936,7 +958,7 @@ function finishDone(evKey) {
   b.doneFinal = M.scaleFault ? null : Math.round(M.fishKg * 10) / 10;
   logEvent('target', 'ok', evKey);
   addSample(true);
-  APP.coolUntil = APP.clock + 20 * 60000; APP.coolChimed = false;
+  APP.coolUntil = APP.clock + 20 * 60000; APP.coolChimed = false; APP.coolStartReal = performance.now();
   M.heater = false; M.fireOn = false; M.F = 0;
   if (window.SOUND) SOUND.chime();
   emit('batchDone', { id: b.id });
@@ -1103,7 +1125,7 @@ function gaugeSVG(T, set, fault, solar) {
   const col = fault ? '#9aa9c2' : T >= 78 ? '#d93025' : (!solar && T > set + 3) ? '#f5a623' : '#0b5ed7';
   let s = '<svg width="260" height="230" viewBox="0 0 260 230">';
   s += arc(lo, hi, '#e3ecf8', 22);
-  if (!solar) s += arc(set + 5, 80, '#fcd9a0', 22);
+  if (!solar) s += arc(Math.min(set + 5, 79), 80, '#fcd9a0', 22);
   s += arc(80, hi, '#f7b7b1', 22);
   if (!fault) s += arc(lo, T, col, 22);
   if (!solar) { const sp = pt(ang(set), r); s += '<circle cx="' + sp[0].toFixed(1) + '" cy="' + sp[1].toFixed(1) + '" r="8" fill="#0a2a66" stroke="#fff" stroke-width="2.5"/>'; const lp = pt(ang(set), r + 24); s += '<text x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 5).toFixed(1) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#0a2a66">' + set + '°</text>'; }
@@ -1250,7 +1272,8 @@ SCREENS.prep = {
 function prepEnterStep() {
   const p = APP.prep;
   if (p.step === 2 && !p.loadDone) { p.loading = true; M.door = true; }
-  if (p.step === 3 && !p.sourceSet) { p.source = detectSource(); p.auto = true; p.sourceSet = true; if (!p.source) { p.source = 'biomass'; WARN.fire('W11'); } }
+  if (p.step === 3 && !p.sourceSet) { p.source = detectSource(); p.auto = !!p.source; p.sourceSet = true; }
+  if (p.step === 3 && p.source === 'kuryente' && !M.mains) { p.source = null; }
   if (p.step === 4) { p.locked = false; p.lockAt = performance.now() + 1500; }
 }
 function prepBody(p) {
@@ -1262,21 +1285,22 @@ function prepBody(p) {
     '<div class="loadbox"><div style="width:185px"><div class="tag">' + t('fish_w') + '</div><div class="big tnum" id="pFish" style="margin-top:8px"></div></div><div class="trays"><div class="hd"><span id="pPct" class="tnum"></span><span>' + t('full_hint', { m: n1(FULL_KG) }) + '</span></div><div class="lbar"><i id="pOv"></i></div><div class="lscale"><span>0 kg</span><span>' + n1(FULL_KG / 2) + ' kg</span><span>' + n1(FULL_KG) + ' kg</span></div></div></div>' +
     '<div class="banner" id="pDoor"></div><button class="btn pri" id="pLoadBtn" data-act="loaded" style="margin-top:auto;flex:none">' + ic('check') + t('s2_btn') + '</button>';
   if (p.step === 3) {
-    const card = (s, ds) => { const av = srcAvail(s), sel = p.source === s; return '<button class="src tap' + (sel ? ' sel' : '') + (av ? '' : ' na') + '" data-act="pickSrc" data-arg="' + s + '">' + ic(srcIcon(s)) + '<span class="nm">' + t('src_' + s) + '</span><span class="ds">' + ds + '</span>' + (sel ? '<span class="chip c-ok pk">' + ic('check') + t('picked') + '</span>' : '') + '</button>'; };
-    return '<div style="display:flex;align-items:center"><h1 class="h1" style="margin:0">' + t('s3') + '</h1><span class="chip c-info" style="margin-left:auto">' + ic(p.auto ? 'radar' : 'pencil') + (p.auto ? t('auto_found') : t('manual_pick')) + '</span></div>' +
+    const card = (s, ds) => { const av = srcAvail(s), sel = p.source === s, alt = s !== 'kuryente'; return '<button class="src tap' + (sel ? ' sel' : '') + (av ? '' : ' na') + '" data-act="pickSrc" data-arg="' + s + '"' + (av ? '' : ' disabled') + '><span class="stag ' + (alt ? 'alt' : 'el') + '">' + t(alt ? 'tag_alt' : 'tag_el') + '</span>' + ic(srcIcon(s)) + '<span class="nm">' + t('src_' + s) + '</span><span class="ds">' + ds + '</span>' + (sel ? '<span class="chip c-ok pk">' + ic('check') + t('picked') + '</span>' : '') + '</button>'; };
+    return '<div style="display:flex;align-items:center"><h1 class="h1" style="margin:0">' + t('s3') + '</h1>' + (p.source ? '<span class="chip c-info" style="margin-left:auto">' + ic(p.auto ? 'radar' : 'pencil') + (p.auto ? t('auto_found') : t('manual_pick')) + '</span>' : '<span class="chip c-warn" style="margin-left:auto">' + ic('triangle-alert') + t('pick_sys') + '</span>') + '</div>' +
       '<div class="srcs">' + card('kuryente', M.mains ? t('mains_230') : t('no_mains')) + card('biomass', t('stove')) + card('araw', t('glass_roof')) + '</div>' +
-      '<div class="info rows" id="pInfo"></div><div class="btnrow" style="margin-top:22px"><button class="btn pri" data-act="srcNext">' + ic('arrow-right') + t('next') + '</button></div>';
+      '<div class="info rows" id="pInfo"></div><div class="btnrow" style="margin-top:22px"><button class="btn pri" data-act="srcNext"' + (p.source ? '' : ' disabled') + '>' + ic('arrow-right') + t('next') + '</button></div>';
   }
   return '<span class="iconTile">' + ic('scale') + '</span><div id="pHead" class="whead"></div><div class="body">' + t('s4_b') + '</div>' +
     '<div style="display:flex;align-items:center;gap:22px;margin-top:30px"><div class="big tnum" id="pInit" style="font-size:88px"></div><span id="pInitChip"></span></div>' +
     '<div class="btnrow"><button class="btn sec" data-act="editInit">' + ic('pencil') + t('edit') + '</button><button class="btn pri" id="pInitBtn" data-act="initOk">' + ic('check') + t('confirm') + '</button></div>';
 }
-function srcAvail(s) { return s === 'kuryente' ? M.mains : s === 'araw' ? solarW() >= 50 : true; }
+function srcAvail(s) { return s === 'kuryente' ? M.mains : true; }
 function srcInfo(s, kg) {
+  if (!s) return [[t('pick_sys'), '—']];
   const init = kg || FULL_KG, tg = targetFor(init);
-  if (s === 'kuryente') return [[t('heater'), t('heater_ready')], [t('rec_temp'), '70 °C (50–75 °C)'], [t('est_time'), '≈ ' + fmtDur(simEst(init, tg, 70, 'kuryente'))]];
-  if (s === 'biomass') return [[t('heater'), M.duct ? t('duct_ready') : t('duct_none')], [t('rec_temp'), '70–78 °C'], [t('est_time'), '≈ ' + fmtDur(simEst(init, tg, 72, 'biomass'))]];
-  return [[t('heater'), t('sun_now', { w: solarW() })], [t('rec_temp'), '~45–55 °C · ' + t('not_ctrl')], [t('est_time'), '≈ ' + fmtDur(simEst(init, tg, 50, 'araw'))]];
+  if (s === 'kuryente') return [[t('heater'), t('heater_ready')], [t('exfan'), t('exfan_off')], [t('rec_temp'), '70 °C'], [t('est_time'), '≈ ' + fmtDur(simEst(init, tg, 70, 'kuryente'))]];
+  if (s === 'biomass') return [[t('heat_from'), t('stove')], [t('exfan'), t('exfan_on')], [t('rec_temp'), '70–78 °C'], [t('est_time'), '≈ ' + fmtDur(simEst(init, tg, 72, 'biomass'))]];
+  return [[t('heat_from'), t('glass_roof')], [t('exfan'), t('exfan_on')], [t('rec_temp'), t('not_ctrl')], [t('est_time'), '≈ ' + fmtDur(simEst(init, tg, 50, 'araw'))]];
 }
 function prepUpdate() {
   const p = APP.prep; if (!p) return;
@@ -1326,29 +1350,41 @@ SCREENS.form = {
   },
   render() {
     const f = APP.form, p = APP.prep, src = p.source;
-    const fishes = ['Galunggong', 'Dilis', 'Tamban', 'Tilapia'];
-    const isOther = fishes.indexOf(f.fish) < 0;
-    const chips = fishes.map((x) => '<button class="fbtn tap' + (f.fish === x ? ' sel' : '') + '" data-act="fish" data-arg="' + x + '">' + ic('fish') + x + '</button>').join('') +
-      '<button class="fbtn tap' + (isOther ? ' sel' : '') + '" data-act="fishOther">' + ic('fish') + (isOther ? esc(f.fish) : t('other_fish')) + '</button>';
+    const fishes = ['Galunggong', 'Dilis', 'Tamban'];
+    const chips = fishes.map((x) => '<button class="fbtn tap' + (f.fish === x ? ' sel' : '') + '" data-act="fish" data-arg="' + x + '">' + ic('fish') + x + '</button>').join('');
     const solar = src === 'araw';
-    const lim = { kuryente: [50, 75], biomass: [70, 78], araw: [50, 50] }[src];
     return '<div class="flowbar"><button class="round" data-act="formBack">' + ic('arrow-left') + '</button><span class="t">' + t('nb_title') + '</span><span class="step">' + t('step_of6', { n: 5 }) + '</span></div>' +
       '<div class="prep">' + setupPanel(5) + '<div class="card fcard2"><div class="fcol"><div class="h2">' + t('fish_type') + '</div><div class="fish">' + chips + '</div>' +
       '<div class="h2" style="margin-top:24px">' + t('initial_w') + '</div><div style="display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap"><span class="big" style="font-size:52px">' + n1(p.initialKg) + ' kg</span><span class="chip c-ok">' + ic('scale') + t('from_scale') + '</span></div></div>' +
       '<div class="fcol"><div class="h2">' + t('target_w') + '</div>' +
       '<div class="stepper"><button class="sbtn" data-rep="tgt" data-arg="-1">' + ic('minus') + '</button><span class="sv tnum" id="fTgt"></span><button class="sbtn" data-rep="tgt" data-arg="1">' + ic('plus') + '</button></div>' +
       '<div class="note">' + t('formula', { i: n1(p.initialKg), t: n1(targetFor(p.initialKg)) }) + '</div>' +
-      '<div class="h2" style="margin-top:22px">' + t('temperature') + '</div>' +
-      '<div class="stepper"><button class="sbtn" data-rep="tmp" data-arg="-1"' + (solar ? ' disabled' : '') + '>' + ic('minus') + '</button><span class="sv tnum" id="fTmp"></span><button class="sbtn" data-rep="tmp" data-arg="1"' + (solar ? ' disabled' : '') + '>' + ic('plus') + '</button></div>' +
-      '<div class="note">' + t('lim_' + src) + '</div>' +
+      '<div class="h2" style="margin-top:22px;display:flex;align-items:baseline">' + t('temperature') + '<span class="tval tnum" id="fTmp"></span></div>' +
+      (solar ? '<div class="note" style="margin-top:14px">' + t('lim_araw') + '</div>' :
+      '<div class="tsl"><button class="sbtn" data-rep="tmp" data-arg="-1">' + ic('minus') + '</button><div class="trk" id="tTrack"><span class="tlow"></span><i id="tFill"></i><b id="tThumb"></b></div><button class="sbtn" data-rep="tmp" data-arg="1">' + ic('plus') + '</button></div>' +
+      '<div class="tticks"><span>' + TEMP_MIN + '°</span><span style="left:' + ((70 - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * 100) + '%">70°</span><span>' + TEMP_MAX + '°</span></div>' +
+      '<div class="note" id="fTnote"></div>') +
       '<button class="btn pri" style="margin-top:auto" data-act="formNext">' + ic('arrow-right') + t('next') + '</button></div></div></div>';
   },
   update() {
     const f = APP.form;
     setH('fTgt', n1(f.target) + '<small>kg</small>');
-    setH('fTmp', APP.prep.source === 'araw' ? '<span style="font-size:26px">' + t('not_ctrl') + '</span>' : f.temp + '<small>°C</small>');
-  }
+    setH('fTmp', APP.prep.source === 'araw' ? t('not_ctrl') : f.temp + ' °C');
+    if (APP.prep.source !== 'araw') {
+      const pc = (f.temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * 100, low = f.temp < 70;
+      const fill = $('tFill'), th = $('tThumb'); if (fill) { fill.style.width = pc + '%'; fill.style.background = low ? 'var(--danger)' : 'var(--blue)'; } if (th) { th.style.left = pc + '%'; th.style.borderColor = low ? 'var(--danger)' : 'var(--blue)'; }
+      const nt = $('fTnote'); if (nt) { setH('fTnote', low ? ic('triangle-alert') + ' ' + t('lim_low') : t('lim_' + APP.prep.source)); nt.classList.toggle('red', low); }
+      const v = $('fTmp'); if (v) v.style.color = low ? 'var(--danger)' : '';
+    }
+  },
+  after() { bindTempSlider(); }
 };
+function bindTempSlider() {
+  const tr = $('tTrack'); if (!tr) return;
+  const set = (e) => { const r = tr.getBoundingClientRect(); const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); APP.form.temp = Math.round(TEMP_MIN + x * (TEMP_MAX - TEMP_MIN)); SCREENS.form.update(); };
+  tr.onpointerdown = (e) => { tr.setPointerCapture(e.pointerId); set(e); tr.onpointermove = set; };
+  tr.onpointerup = tr.onpointercancel = () => { tr.onpointermove = null; };
+}
 
 /* ---------- CONFIRM (07) ---------- */
 SCREENS.confirm = {
@@ -1410,14 +1446,15 @@ SCREENS.monitor = {
     if (!APP._chartAt || performance.now() - APP._chartAt > 900) {
       APP._chartAt = performance.now();
       const xMax = Math.max(4, Math.ceil(b.h + (APP.remH || 0)));
-      setH('mChart', chartSVG({ w: 360, h: 300, samples: b.samples, target: b.targetKg, xMax: xMax, events: b.events, wMin: Math.min(10, b.targetKg - 4), wMax: Math.max(28, b.initialKg + 1.5), pad: { l: 18, r: 10, t: 18, b: 30 } }));
+      const ch = Math.max(240, (($('mChart') || {}).parentElement || { clientHeight: 340 }).clientHeight - 44);
+      setH('mChart', chartSVG({ w: 360, h: ch, samples: b.samples, target: b.targetKg, xMax: xMax, events: b.events, wMin: Math.min(10, b.targetKg - 4), wMax: Math.max(28, b.initialKg + 1.5), pad: { l: 18, r: 10, t: 18, b: 30 } }));
     }
     const heaterOn = M.heater ? 3 : 0;
     const comp = (cls, icn, k, v) => '<span class="chip ' + cls + '">' + ic(icn) + t(k) + ' <b>' + v + '</b></span>';
     const hCls = M.heater ? 'c-ok' : (M.overLatch || M.thermoOpen || M.tFault || M.estop) ? 'c-danger' : (b.src === 'kuryente' && (!M.mains || M.door)) ? 'c-warn' : 'c-info';
     setH('mComps', (b.src === 'kuryente' ? comp(hCls, 'flame', 'cp_heater', heaterOn + '/3') : comp(M.fireOn && M.F > 0.45 ? 'c-ok' : 'c-warn', b.src === 'araw' ? 'sun' : 'flame', 'cp_heater', b.src === 'araw' ? solarW() + ' W' : Math.round(M.F * 100) + ' %')) +
       comp(M.fans ? 'c-ok' : (M.estop || M.door) ? 'c-warn' : 'c-info', 'fan', 'cp_fan', M.fans ? t('on') : t('off')) +
-      comp(M.damper >= 0.99 ? 'c-warn' : 'c-info', 'wind', 'cp_exh', Math.round(M.damper * 100) + ' %') +
+      (b.src !== 'kuryente' ? comp(M.exFan ? 'c-ok' : 'c-info', 'fan', 'cp_exfan', M.exFan ? t('on') : t('off')) : comp(M.damper >= 0.99 ? 'c-warn' : 'c-info', 'wind', 'cp_exh', Math.round(M.damper * 100) + ' %')) +
       comp(M.door ? 'c-danger' : 'c-ok', M.door ? 'door' : 'door-closed', 'cp_door', M.door ? t('open') : t('closed')) +
       comp(M.battery <= 20 ? 'c-danger' : M.mains ? 'c-ok' : 'c-warn', M.mains ? 'battery-charging' : M.battery <= 20 ? 'battery-low' : 'battery', 'cp_batt', Math.round(M.battery) + ' %'));
   }
@@ -1624,7 +1661,7 @@ function updateModal(w) {
   const b = APP.batch, set = setpoint();
   if (w.id === 'W1') setH('wB', t('w1_b', { p: Math.round(M.battery), h: Math.round(M.battery * 12.8 / 55), T: n1(M.Tshow) }));
   if (w.id === 'W3') setH('wB', t('w3_b', { T: n1(w.data.T || M.Tshow) }));
-  if (w.id === 'W4') setH('wB', t(b && b.src === 'biomass' ? 'w4_b_bio' : 'w4_b', { T: n1(w.data.T || M.Tshow), s: set, r: set + 2 }));
+  if (w.id === 'W4') setH('wB', t(b && b.src === 'biomass' ? 'w4_b_bio' : 'w4_b', { T: n1(w.data.T || M.Tshow), s: set, r: n1(ovRel(set)) }));
   if (w.id === 'W10') setH('wB', t('w10_b', { h: Math.max(0, Math.round((M.battery - 10) * 12.8 / 55)) }));
   if (w.id === 'W7') {
     const ms = performance.now() - (w.data.since || performance.now());
@@ -1664,8 +1701,8 @@ function warnLogic(dhTick) {
   if (!running) return;
   const set = b.setTempC;
   // W4 – overheat (software)
-  if (b.src !== 'araw' && M.T > set + 5 && !M.thermoOpen && !APP.w4Armed) { APP.w4Armed = true; logEvent('overheat', 'warn', 'ev_over', { T: n1(M.T) }); WARN.fire('W4', { T: M.T }); }
-  if (M.T < set + 2) APP.w4Armed = false;
+  if (b.src !== 'araw' && M.T > ovLim(set) && !M.thermoOpen && !APP.w4Armed) { APP.w4Armed = true; logEvent('overheat', 'warn', 'ev_over', { T: n1(M.T) }); WARN.fire('W4', { T: M.T }); }
+  if (M.T < ovRel(set)) APP.w4Armed = false;
   // W3 – biomass fire dying: T < set − 6 for 3 sim-minutes
   if (b.src === 'biomass' && !M.door) {
     if (M.T < set - 6 && b.phase !== 'heat') b.w3Below += dhTick; else b.w3Below = 0;
@@ -1748,7 +1785,7 @@ const TRIG = {
   },
   estop_press() { if (M.estop) return; M.estop = true; M.heater = false; logEvent('estop', 'danger', 'ev_estop'); WARN.fire('W6'); },
   estop_release() { if (!M.estop) return; M.estop = false; logEvent('estop_rel', 'ok', 'ev_estop_rel'); WARN.pump(true); },
-  overheat() { const set = setpoint(); M.T = set + 6; M.Tshow = M.T; M.overLatch = true; if (!APP.batch) WARN.fire('W4', { T: M.T }); },
+  overheat() { const set = setpoint(); M.T = Math.max(ovLim(set) + 0.8, set + 6 > 79.9 ? 79.9 : set + 6); M.Tshow = M.T; M.overLatch = true; if (!APP.batch) WARN.fire('W4', { T: M.T }); },
   cutoff80() { M.T = 80.4; M.Tshow = M.T; M.thermoOpen = true; M.heater = false; },
   thermostat_reset() { if (M.T >= 60) { M.T = 58; M.Tshow = 58; } M.thermoOpen = false; M.overLatch = false; logEvent('reset', 'ok', 'ev_reset'); WARN.dismiss('W5'); },
   fire_low() { const b = APP.batch; if (b && b.src === 'biomass') { M.F = 0.3; M.fireOn = true; b.w3Snooze = 0; } else toast(t('fire_only'), 'flame'); },
@@ -1784,7 +1821,18 @@ function trigger(name, payload) {
   return true;
 }
 function setLang(l) { APP.lang = l; document.documentElement.lang = l === 'en' ? 'en' : 'fil'; saveSettings(); render(); const sh = WARN.shown; WARN.shown = null; WARN.pump(); if (WARN.dialog && WARN.dialog.rebuild) WARN.dialog.rebuild(); }
-function setSpeed(x) { const v = Number(x); if (!(v > 0)) return; APP.speed = v; saveSettings(); emit('speed', { speed: v }); }
+function setSpeed(x) { if (x === 'auto' || x === 0 || x === '0') { APP.speedMode = 'auto'; saveSettings(); emit('speed', { speed: 'auto' }); return; } const v = Number(x); if (!(v > 0)) return; APP.speedMode = 'fixed'; APP.speed = v; saveSettings(); emit('speed', { speed: v }); }
+/* Effective simulation multiplier. 'auto' (default): a whole batch dries in ~10 s, cooling takes ~10 s,
+   and the clock drops to real time while a warning is on screen so it can be read and acted on. */
+const AUTO_BATCH_S = 10, AUTO_COOL_S = 10;
+function effSpeed() {
+  const b = APP.batch, cooling = APP.coolUntil > APP.clock;
+  const active = b && b.status === 'tumatakbo' && b.phase !== 'done' && b.phase !== 'cool';
+  if (!active && !cooling) return 1;
+  if (APP.speedMode !== 'auto') return APP.speed;
+  if (active) { if (WARN.top() || APP.prep) return 1; return Math.max(60, (b.planH || 4.4) * 3600 / AUTO_BATCH_S); }
+  return 20 * 60 / AUTO_COOL_S;
+}
 
 /* ---------- actions (data-act) ---------- */
 const ACT = {
@@ -1912,7 +1960,7 @@ function initInput() {
   const stepRep = (el) => {
     const d = Number(el.dataset.arg), f = APP.form; if (!f) return;
     if (el.dataset.rep === 'tgt') f.target = Math.round(Math.max(1, Math.min(APP.prep.initialKg - 0.5, f.target + d * 0.1)) * 10) / 10;
-    else { const lim = { kuryente: [50, 75], biomass: [70, 78], araw: [50, 50] }[APP.prep.source]; f.temp = Math.max(lim[0], Math.min(lim[1], f.temp + d)); }
+    else if (APP.prep.source !== 'araw') { f.temp = Math.max(TEMP_MIN, Math.min(TEMP_MAX, f.temp + d)); }
     if (SCREENS[CUR].update) SCREENS[CUR].update();
   };
   stage.addEventListener('pointerdown', (e) => {
@@ -1935,8 +1983,8 @@ function initInput() {
 function onKey(e) {
   if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   const k = e.key; lastTouch = Date.now(); applyDim();
-  const speeds = { '1': 1, '2': 30, '3': 90, '4': 300, '5': 600 };
-  if (speeds[k]) { setSpeed(speeds[k]); toast('Speed ' + speeds[k] + '×', 'clock'); return; }
+  const speeds = { '0': 'auto', '1': 1, '2': 30, '3': 90, '4': 300, '5': 600 };
+  if (speeds[k]) { setSpeed(speeds[k]); toast(speeds[k] === 'auto' ? 'Speed: 10 s batch' : 'Speed ' + speeds[k] + '×', 'clock'); return; }
   const map = { p: 'power_toggle', d: 'door_toggle', e: 'estop_toggle', h: 'overheat', c: 'cutoff_toggle', f: 'fire_low', s: 'scale_toggle', x: 'skip_to_done', l: 'lang', t: 'temp_sensor_fault', i: 'insufficient', g: 'load_fish' };
   const kk = k.toLowerCase();
   if (kk === 'b') { trigger('battery', { pct: 18 }); return; }
@@ -1949,7 +1997,7 @@ function onKey(e) {
 function snapshot() {
   const b = APP.batch;
   return {
-    screen: CUR, lang: APP.lang, speed: APP.speed, clock: new Date(APP.clock).toISOString(),
+    screen: CUR, lang: APP.lang, speed: APP.speedMode === 'auto' ? 'auto' : APP.speed, effectiveSpeed: Math.round(effSpeed()), clock: new Date(APP.clock).toISOString(),
     batch: b ? { id: b.id, fish: b.fish, phase: b.phase, source: b.src, sources: b.sources.slice(), setTempC: b.setTempC, initialKg: b.initialKg, targetKg: b.targetKg, elapsedH: Math.round(b.h * 100) / 100, remainingH: APP.remH == null ? null : Math.round(APP.remH * 100) / 100, progressPct: Math.round(progressPct()), endMode: b.endMode } : null,
     T: M.tFault ? null : Math.round(M.Tshow * 10) / 10, W: M.scaleFault ? null : Math.round(M.Wshow * 100) / 100, rh: Math.round(M.rhShow), source: curSource(), mains: M.mains, battery: Math.round(M.battery), door: M.door, estop: M.estop,
     heater: M.heater, fans: M.fans, damperPct: Math.round(M.damper * 100), thermostatOpen: M.thermoOpen, fire: Math.round(M.F * 100) / 100,
@@ -2019,7 +2067,7 @@ function drawerPaint() {
     '<h4>Remote controller (controller.html)</h4><div style="display:flex;align-items:center;gap:12px"><span class="code">' + (r.code || '----') + '</span><span class="muted">' + (!APP.remoteOn ? 'off' : r.online ? 'online · ' + r.relays + ' relay(s)' : 'connecting… (needs internet)') + '<br>last command: ' + (r.lastCmd ? Math.round((Date.now() - r.lastCmd) / 1000) + ' s ago' : '—') + '</span></div>' +
     '<div class="g" style="margin-top:8px">' + btn(APP.remoteOn ? 'Remote: ON' : 'Remote: OFF', 'remote', APP.remoteOn ? 'on' : '') + btn('New code', 'newcode') + '</div>' +
     '<h4>Physical pilot lights</h4><div class="lights"><span><i id="plR"></i>red</span><span><i id="plY"></i>yellow</span><span><i id="plG"></i>green</span></div>' +
-    '<h4>Speed</h4><div class="g" style="grid-template-columns:repeat(5,1fr)">' + [1, 30, 90, 300, 600].map((s) => btn(s + '×', 'speed:' + s, APP.speed === s ? 'on' : '')).join('') + '</div>' +
+    '<h4>Speed</h4><div class="g" style="grid-template-columns:repeat(6,1fr)">' + btn('10 s', 'speed:auto', APP.speedMode === 'auto' ? 'on' : '') + [1, 30, 90, 300, 600].map((s) => btn(s + '×', 'speed:' + s, APP.speedMode !== 'auto' && APP.speed === s ? 'on' : '')).join('') + '</div>' +
     '<h4>Machine events</h4><div class="g">' +
     btn(M.mains ? '⚡ Power outage (P)' : '⚡ Power restored (P)', 't:power_toggle', 'hot') + btn(M.door ? 'Close door (D)' : 'Open door (D)', 't:door_toggle') +
     btn(M.estop ? 'Release E-stop (E)' : 'E-stop (E)', 't:estop_toggle', 'hot') + btn('Overheat (H)', 't:overheat') +
@@ -2045,7 +2093,7 @@ function initDrawer() {
     if (a === 'close') toggleDrawer(false);
     else if (a === 'remote') { APP.remoteOn = !APP.remoteOn; saveSettings(); REMOTE.apply(); }
     else if (a === 'newcode') REMOTE.newCode();
-    else if (a.indexOf('speed:') === 0) setSpeed(+a.slice(6));
+    else if (a.indexOf('speed:') === 0) setSpeed(a.slice(6) === 'auto' ? 'auto' : +a.slice(6));
     else if (a.indexOf('t:') === 0) trigger(a.slice(2));
     else if (a.indexOf('bat:') === 0) trigger('battery', { pct: +a.slice(4) });
     else if (a === 'reset') AGAP.reset();
@@ -2055,12 +2103,12 @@ function initDrawer() {
 }
 
 /* ---------- main loop ---------- */
+const LOAD_S = 10; // fish loading (weight climbing to full) takes ~10 s
 let lastT = performance.now(), lastUi = 0, lastRem = 0, lastSave = 0, lastState = 0, lastBatchKey = '';
 function tick() {
   const now = performance.now(); let dt = (now - lastT) / 1000; lastT = now; if (dt > 0.5) dt = 0.5;
   if (APP.shutdown) return;
-  const fast = !!APP.batch || APP.coolUntil > APP.clock;
-  const simS = dt * (fast ? APP.speed : 1);
+  const simS = dt * effSpeed();
   APP.clock += simS * 1000;
   const dh = simS / 3600, n = Math.max(1, Math.ceil(dh / 0.004));
   for (let i = 0; i < n; i++) { physics(dh / n); batchLogic(dh / n); }
@@ -2069,7 +2117,7 @@ function tick() {
   const p = APP.prep;
   if (p && CUR === 'prep') {
     if (p.step === 1 && p.taring) { const k = Math.min(1, (now - p.tareStart) / 1200); p.tareShow = TRAY_KG * (1 - k); if (k >= 1) { p.taring = false; p.tared = true; M.tare = scaleRaw(); M.Wshow = 0; setTimeout(() => { if (CUR === 'prep' && APP.prep && APP.prep.step === 1) { APP.prep.step = 2; prepEnterStep(); render(); } }, 500); } }
-    if (p.step === 2 && p.loading) { M.fishKg = Math.min(FULL_KG, M.fishKg + dt * (1.6 + Math.random() * 1.8)); if (M.fishKg >= FULL_KG) { p.loading = false; p.loadDone = true; p.closeAt = now + 1600; } }
+    if (p.step === 2 && p.loading) { M.fishKg = Math.min(FULL_KG, M.fishKg + dt * FULL_KG / LOAD_S * (0.55 + Math.random() * 0.9)); if (M.fishKg >= FULL_KG) { p.loading = false; p.loadDone = true; p.closeAt = now + 1600; } }
     if (p.step === 2 && p.closeAt && now > p.closeAt) { p.closeAt = 0; M.door = false; }
   }
   // displayed values: 2 s smoothing with sensor noise (±0.2 °C, ±0.05 kg)
@@ -2098,9 +2146,14 @@ function tick() {
 
 /* ---------- scaling to any viewport (fixed 1280 × 720 canvas) ---------- */
 function fit() {
-  const w = window.innerWidth, h = window.innerHeight, s = Math.min(w / 1280, h / 720);
+  // 1280 px wide design. On taller landscape screens (16:10 tablets, 4:3 iPads) the canvas grows taller
+  // instead of leaving bars on top and bottom. Wider-than-16:9 screens and portrait keep the 720 px height.
+  const w = window.innerWidth, h = window.innerHeight;
+  const H = (w >= h) ? Math.round(Math.min(960, Math.max(720, 1280 * h / w))) : 720;
+  const s = Math.min(w / 1280, h / H);
   const st = $('stage');
-  st.style.transform = 'translate(' + Math.round((w - 1280 * s) / 2) + 'px,' + Math.round((h - 720 * s) / 2) + 'px) scale(' + s + ')';
+  st.style.height = H + 'px';
+  st.style.transform = 'translate(' + Math.round((w - 1280 * s) / 2) + 'px,' + Math.round((h - H * s) / 2) + 'px) scale(' + s + ')';
   $('rotateHint').style.display = h > w * 1.1 ? 'block' : 'none';
 }
 
@@ -2146,7 +2199,7 @@ const REMOTE = window.REMOTE = (function () {
     S14: () => trigger('ack_all'),
     skip1: () => trigger('skip_hour'), finish: () => trigger('skip_to_done')
   };
-  function speedKey() { let best = 'fast', d = 1e9; Object.keys(SPEED_KEYS).forEach((k) => { const x = Math.abs(Math.log(SPEED_KEYS[k] / APP.speed)); if (x < d) { d = x; best = k; } }); return best; }
+  function speedKey() { if (APP.speedMode === 'auto') return 'demo30'; let best = 'fast', d = 1e9; Object.keys(SPEED_KEYS).forEach((k) => { const x = Math.abs(Math.log(SPEED_KEYS[k] / APP.speed)); if (x < d) { d = x; best = k; } }); return best; }
   function screenLabel() { const j = JUMPS.find((x) => x[0] === CUR || x[0] === CUR + (CUR === 'prep' && APP.prep ? APP.prep.step : '')); let s = 'Touchscreen · ' + (j ? j[1] : CUR); const w = WARN.top(); if (w) s += ' · ⚠ ' + w.id + ' ' + t(WDEF[w.id].title, { p: Math.round(M.battery) }).replace(/<[^>]+>/g, ''); return s; }
   function state() {
     const b = APP.batch;
@@ -2164,7 +2217,7 @@ const REMOTE = window.REMOTE = (function () {
     R.lastCmd = Date.now();
     if (c.t === 'fac') { if (FAC[c.k]) FAC[c.k](); else if (TRIG[c.k]) trigger(c.k, c.payload); else jump(c.k); }
     else if (c.t === 'go') jump(c.s);
-    else if (c.t === 'speed') setSpeed(SPEED_KEYS[c.v] || Number(c.v) || 90);
+    else if (c.t === 'speed') setSpeed(c.v === 'demo30' ? 'auto' : (SPEED_KEYS[c.v] || Number(c.v) || 90));
     else if (c.t === 'reset') AGAP.reset();
     else if (c.t === 'back') goBack();
     else if (c.t === 'list') { pub('/list', list()); }
