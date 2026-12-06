@@ -58,7 +58,7 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
     <div id="srcBox" class="card"><h3>Temperature source</h3><div class="grid">
       <button class="good" data-k="srcLive">Live machine<small>real K-type reading from the Raspberry Pi</small></button>
       <button data-k="srcSim">Simulated<small>test only, no machine needed</small></button>
-      <button class="hot" data-k="simOver">Overheating<small>70°C warning, then 75°C</small></button>
+      <button class="hot" data-k="simOver">Overheating<small>climbs to the 80°C alarm</small></button>
       <button class="good" data-k="overFix">Overheat handled<small>same as DONE on the phone</small></button>
       <button class="hot" data-k="simHw">Hardware 80°C trip<small>simulated · thermal switch (tap again to reset)</small></button>
     </div></div>
@@ -68,7 +68,6 @@ select{width:100%;background:#0b1428;color:#e7eefb;border:1px solid #2a3d69;bord
       <button class="good" data-k="back">Power back<small>switch back?</small></button>
       <button data-k="lowbat">Low battery<small>15%</small></button>
       <button data-k="drop">Heat dropped<small>biomass / solar</small></button>
-      <button data-k="altHeat">No-power heat<small>Biomass ⇄ Solar</small></button>
     </div></div>
 
     <div class="card"><h3>Machine and connection</h3><div class="grid">

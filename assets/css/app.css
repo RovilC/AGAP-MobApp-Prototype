@@ -401,3 +401,15 @@ input{font:inherit}
 .tmid input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:4px;background:linear-gradient(to right,var(--blue) var(--p),#e6eaf0 var(--p));outline:none;margin:8px 0}
 .tmid input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .tmid input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--blue)}
+
+/* v3.3 – Drying System cards (look of the touchscreen source picker) */
+.drysel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.drycard{position:relative;border:2px solid var(--line);background:#fff;border-radius:14px;padding:22px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:118px;color:var(--navy)}
+.drycard svg{color:var(--navy);margin-top:4px}
+.drycard .nm{font-size:.8125rem;font-weight:800;color:var(--navy);margin-top:4px;text-align:center;line-height:1.15}
+.drycard .ds{font-size:.6875rem;font-weight:600;color:var(--muted,#6b7a90);text-align:center}
+.drycard.sel{border-color:var(--blue);background:var(--pale)} .drycard.sel svg,.drycard.sel .nm{color:var(--blue)}
+.drycard.na{opacity:.45}
+.drytag{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:.5625rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:#eef1f5;color:#5d6b80;white-space:nowrap}
+.drytag.el{background:#e3edfb;color:var(--blue)}
+.drypk{margin-top:4px;font-size:.625rem;padding:1px 6px;height:auto}

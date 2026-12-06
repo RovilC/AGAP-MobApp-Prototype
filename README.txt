@@ -27,9 +27,8 @@ FLOW
 CHAMBER TEMPERATURE (live)
   The Home and Monitor screens show the real chamber temperature from the machine's K-type sensor.
   Path: K-type (MAX31855) -> Raspberry Pi 4 -> Wi-Fi AP / internet -> MQTT -> app (every 2 seconds).
-  - Normal range 45–65°C, default setpoint 55°C (above 60°C the fish case-hardens).
-  - 70°C or more: yellow warning + alert.
-  - 75°C: the Raspberry Pi turns all heaters OFF (red alert). Back on only below 65°C.
+  - Temperature setting 50–80°C, Standard 70°C (below 70°C the app notes it may take longer).
+  - 80°C: the Raspberry Pi turns the heater OFF, vent and exhaust fan to max (red alarm). Back on below 75°C.
   - 80°C: a hard-wired KSD301 thermal switch cuts the heater without any software (red alert, manual reset).
   - Sensor fault: the app shows the error and the machine keeps its heater off.
   - No live data for 10 s: the app says so and continues with the labelled simulated reading.
@@ -41,16 +40,16 @@ TEMPERATURE SOURCE (facilitator only, Single phone)
   Shared Batch always uses the simulated chamber of the host phone, so both phones show the same reading.
 
 OVERHEATING (button "Overheating" in the panel and the controller)
-  70°C: warning on every phone. About 12 s later, if nobody acts, the chamber reaches 75°C (critical).
-  Electric: the heater turns off by itself at 75°C and back on below 65°C.
+  The chamber climbs to the 80°C alarm on every phone.
+  Electric: the heater turns off by itself at 80°C and back on below 75°C.
   Biomass / Solar: the machine cannot switch off a fire or the sun. The alert says what to do (remove some
   wood / shade the collector) and opens a screen with a DONE button; DONE cools the chamber.
   "Overheat handled" in the panel or controller does the same as DONE. "Hardware 80°C trip" tests the
   thermal-switch alert.
 
 MACHINE EVENTS
-  Starting without electricity: the batch runs on the battery (sensors and fans) with biomass or solar heat;
-  "No-power heat" in the panel switches Biomass ⇄ Solar.
+  Drying System (Bagong batch step 3): Electricity (Electrical), Biomass or Sun Drying (Alternative). Electricity is
+  preselected when there is power and grayed out without it; without electricity the battery runs the sensors and fans.
   Power outage: drying pauses (electric). The phone that started the batch decides: continue with biomass
   or solar, or stop. The other phone is told who decides and can only monitor.
   Power back: the starter is asked whether to switch back to electric.

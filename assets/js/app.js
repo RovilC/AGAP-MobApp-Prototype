@@ -13,8 +13,9 @@
   const FISH_FACTOR = { Dilis: 7 / 8 };
   const HUM = [82, 68, 54, 42, 35];
   const SPEEDS = { demo30: 30, figma: 49, fast: 180, med: 480, slow: 1200, real: BASE_DUR * 3600 };
-  // Temperature spec: setpoint 55 °C (45–65), warning 70 °C, software cutoff 75 °C (re-arm < 65 °C), hardware cutoff 80 °C.
-  const SETPOINT = 55, SET_MIN = 45, SET_MAX = 65, WARN_TEMP = 70, MAX_TEMP = 75, RESUME_TEMP = 65, HARD_TEMP = 80;
+  // Temperature spec (revised paper): setting 50–80 °C (standard 70 °C). At 80 °C: heater off, vent + exhaust fan to max,
+  // major alarm; heating resumes at 75 °C. KSD301 80 °C thermal switch is the hardware backup. No separate warning level.
+  const SETPOINT = 70, SET_MIN = 50, SET_MAX = 80, MAX_TEMP = 80, WARN_TEMP = MAX_TEMP, RESUME_TEMP = 75, HARD_TEMP = 80;
   const BATTERY = { v: 12.8, ah: 120, wh: 1536, hoursFull: 13.2, warn: 30, critical: 15 };
   window.LIMITS = { MAX_TEMP, RESUME_TEMP, WARN_TEMP, HARD_TEMP, SETPOINT, SET_MIN, SET_MAX, STD_TARGET, W0, MOIST_IN, MOIST_OUT, BATTERY };
 
@@ -127,18 +128,19 @@
   /** Overheat wording by heat source: only Electric can switch its heat off by itself. */
   MC.heatMsg = () => {
     const m = S.batch && S.batch.active ? S.batch.mode : 'Electric';
-    if (m === 'Biomass') return { fuel: true, mode: m, warnD: 'Bawasan ang kahoy sa pugon.', limitT: 'Sobrang init (75°C) · bawasan ang apoy', limitD: 'Hindi kayang patayin ng makina ang apoy. Alisin ang ilang kahoy ngayon.', banner: 'Bawasan ang apoy. Bukas na ang vent at fan.', steps: [['flame', 'Alisin ang ilang kahoy sa pugon'], ['wind', 'Isara ang hangin ng pugon'], ['hand', 'Huwag hawakan ang makina']] };
-    if (m === 'Solar') return { fuel: true, mode: m, warnD: 'Lilimin ang solar collector.', limitT: 'Sobrang init (75°C) · lilimin ang collector', limitD: 'Hindi kayang patayin ng makina ang init ng araw. Takpan ang collector ngayon.', banner: 'Takpan ang collector. Bukas na ang vent at fan.', steps: [['sun', 'Takpan o lilimin ang solar collector'], ['hand', 'Huwag hawakan ang makina']] };
-    return { fuel: false, mode: 'Electric', warnD: 'Operating range ay 45–65°C.', limitT: 'Pinatay ang heater (75°C)', limitD: 'Sobrang init ang chamber. Bubukas ulit pag bumaba sa 65°C.' };
+    if (m === 'Biomass') return { fuel: true, mode: m, warnD: 'Bawasan ang kahoy sa pugon.', limitT: 'Sobrang init (80°C) · bawasan ang apoy', limitD: 'Hindi kayang patayin ng makina ang apoy. Alisin ang ilang kahoy ngayon.', banner: 'Bawasan ang apoy. Bukas na ang vent at fan.', steps: [['flame', 'Alisin ang ilang kahoy sa pugon'], ['wind', 'Isara ang hangin ng pugon'], ['hand', 'Huwag hawakan ang makina']] };
+    if (m === 'Solar') return { fuel: true, mode: m, warnD: 'Lilimin ang solar collector.', limitT: 'Sobrang init (80°C) · lilimin ang collector', limitD: 'Hindi kayang patayin ng makina ang init ng araw. Takpan ang collector ngayon.', banner: 'Takpan ang collector. Bukas na ang vent at fan.', steps: [['sun', 'Takpan o lilimin ang solar collector'], ['hand', 'Huwag hawakan ang makina']] };
+    return { fuel: false, mode: 'Electric', warnD: 'Operating range ay 50–80°C.', limitT: 'Pinatay ang heater (80°C)', limitD: 'Bukas nang todo ang vent at exhaust fan. Bubukas ulit ang heater pag bumaba sa 75°C.' };
   };
   function simTemp(dt, rate) { // simulated chamber (testing only) – mirrors the firmware rules
     const b = S.batch, sm = MC.sim;
     let target = 30;
     if (b && b.active && b.heat === 'on') target = b.mode === 'Electric' ? (S.power === 'grid' ? b.temp : 30) : b.mode === 'Solar' ? b.temp - 6 + Math.sin(b.h * 4) * 2 - (b.drop || 0) : b.temp + Math.sin(b.h * 7) * 1.5 - (b.drop || 0);
-    // Overheat event: ~12 s at 72 °C (warning), then climbs to 75 °C. Electric: the heater is cut and the event ends.
-    // Biomass / Solar: the machine cannot switch off the fire or the sun, so it stays hot until someone taps DONE.
+    // Normal drying stays just under the 80 °C alarm. Overheat event: climbs to 80 °C (alarm). Electric: the heater is cut and
+    // the event ends. Biomass / Solar: the machine cannot switch off the fire or the sun, so it stays hot until someone taps DONE.
     const fuel = b && b.active && b.mode !== 'Electric';
-    if (sm.over > 0) { sm.overT = (sm.overT || 0) + dt; target = sm.overT < 12 ? 72 : 84; if (!b || !b.active) sm.over = 0; }
+    target = Math.min(target, MAX_TEMP - 1.5);
+    if (sm.over > 0) { sm.overT = (sm.overT || 0) + dt; target = 86; if (!b || !b.active) sm.over = 0; }
     if ((sm.latched && !(sm.over > 0 && fuel)) || sm.hw) target = Math.min(target, 60);
     sm.t += (target - sm.t) * Math.min(1, dt * (sm.over > 0 ? .9 : .5));
     const wasL = sm.latched, wasW = sm.t >= WARN_TEMP;
@@ -409,7 +411,7 @@
   };
   H.startBatch = (starter) => {
     const f = S.form || {};
-    S.batch = { active: true, fish: f.fish || 'Galunggong', initial: W0, target: f.target || STD_TARGET, temp: f.temp || SETPOINT, h: 0, mode: S.power === 'none' ? (S.altHeat === 'Solar' ? 'Solar' : 'Biomass') : 'Electric', heat: 'on', starter: starter || H.me(), startedAt: Date.now(), starterDev: (!starter || starter === H.me()) && window.PAIR && window.PAIR.role ? window.PAIR.dev : null };
+    S.batch = { active: true, fish: f.fish || 'Galunggong', initial: W0, target: f.target || STD_TARGET, temp: f.temp || SETPOINT, h: 0, mode: (window.U && U.dryMode && U.dryMode()) || (S.power === 'none' ? 'Biomass' : 'Electric'), heat: 'on', starter: starter || H.me(), startedAt: Date.now(), starterDev: (!starter || starter === H.me()) && window.PAIR && window.PAIR.role ? window.PAIR.dev : null };
     if (S.batch.mode === 'Biomass') S.batch.bioStart = 0;
     S.cooling = false; save();
     MC.send({ cmd: 'start', mode: S.batch.mode === 'Electric' ? 'electric' : 'biomass', setpoint: S.batch.temp });
@@ -495,7 +497,7 @@
         '<h4>Linked phones (' + (PAIR.role === 'host' ? 'Host' : 'Join') + ' · code ' + PAIR.code + ')</h4><div class="small" style="opacity:.8;margin:-4px 0 8px">Events below appear on both phones.</div>' +
         '<h4>Power and battery</h4><div class="grid">' + fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
         fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') + '</div>' +
-        '<h4>Machine alarms</h4><div class="grid">' + fb('Overheating', 'simOver', '70°C warning, then 75°C', 'hot') + fb('Overheat handled', 'overFix', 'same as DONE') + fb('Door open', 'S06') + fb('Machine problem', 'S07') + fb('Emergency stop', 'emer') + '</div>' +
+        '<h4>Machine alarms</h4><div class="grid">' + fb('Overheating', 'simOver', 'climbs to the 80°C alarm', 'hot') + fb('Overheat handled', 'overFix', 'same as DONE') + fb('Door open', 'S06') + fb('Machine problem', 'S07') + fb('Emergency stop', 'emer') + '</div>' +
         speedSel + '<div class="grid mt8">' + fb('Finish batch', 'finish') + '</div>' +
         '<h4>Demo</h4><div class="grid">' + fb('Unlink phones', 'unlink', PAIR.partner ? 'with ' + PAIR.partnerName() : 'no partner yet', 'hot') + fb('Change scenario', 'mode', 'back to start') + fb('Reset demo', 'reset', 'clears saved data', 'hot') + '</div>';
       facStat();
@@ -511,7 +513,7 @@
       '<h4>Power and battery</h4><div class="grid">' +
       fb('⚡ Power outage', 'cut', 'alert + continue/stop question', 'hot') + fb('Power restored', 'back', 'asks to switch back') +
       fb('Low battery', 'lowbat', '15%') + fb('Temperature drop', 'drop', 'biomass / solar') +
-      fb('No-power heat', 'altHeat', 'Biomass ⇄ Solar') + fb('Overheating', 'simOver', '70°C warning, then 75°C') + fb('Overheat handled', 'overFix', 'same as DONE') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
+      fb('Overheating', 'simOver', 'climbs to the 80°C alarm') + fb('Overheat handled', 'overFix', 'same as DONE') + fb('Hardware 80°C trip (sim)', 'simHw', 'thermal switch') +
       '</div><h4>Machine and connection</h4><div class="grid">' +
       fb('Door open', 'S06', 'D') + fb('Machine problem', 'S07', 'E') + fb('Emergency stop', 'emer') +
       fb('Connection lost', 'lost', 'L') + fb('Session expired', 'S18', 'X') +
@@ -546,7 +548,6 @@
     back: () => H.powerBack(),
     lowbat: () => { const was = S.battery; S.battery = 15; save(); if (was <= 15 && window.PAIR && PAIR.follower()) return; notify({ icon: 'battery-low', tone: 'warning', title: 'Mahina ang baterya', desc: '15% na lang ang baterya ng makina. Tingnan ang kuryente.', go: 'ST_BATERYA', cta: 'View' }); },
     drop: () => ACT.facTempDrop(),
-    altHeat: () => { S.altHeat = S.altHeat === 'Solar' ? 'Biomass' : 'Solar'; save(); toast('Heat source without electricity: ' + S.altHeat, 'flame'); },
     emer: () => {
       // The machine stops: end the batch and keep it in Rekord. With linked phones the host does this once.
       if (S.batch && S.batch.active && !(window.PAIR && PAIR.follower())) {

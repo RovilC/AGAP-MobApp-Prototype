@@ -46,6 +46,6 @@
   });
   setInterval(() => { if (cli.ok) cli.publish(base + '/state', state()); }, 2000);
   R.client = cli;
-  /** Commands to the machine (Raspberry Pi controller). The machine enforces the 75 °C software and 80 °C hardware limits itself. */
+  /** Commands to the machine (Raspberry Pi controller). The machine enforces the 80 °C alarm (resume 75 °C) and the 80 °C hardware switch itself. */
   R.sendMachine = (obj) => { if (cli.ok) cli.publish(mBase() + '/cmd', JSON.stringify(obj)); };
 })();

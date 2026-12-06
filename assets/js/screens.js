@@ -40,7 +40,7 @@
     const r = MC.reading();
     if (!r.ok) return { cls: 'danger', icon: 'circle-alert', label: 'Walang reading' };
     if (r.hw) return { cls: 'danger', icon: 'shield-alert', label: '80°C cutoff' };
-    if (r.limit) return { cls: 'danger', icon: 'thermometer', label: MC.heatMsg().fuel ? '75°C · sobrang init' : '75°C · heater off' };
+    if (r.limit) return { cls: 'danger', icon: 'thermometer', label: MC.heatMsg().fuel ? '80°C · sobrang init' : '80°C · heater off' };
     if (r.warn) return { cls: 'warn', icon: 'thermometer', label: 'Mataas (70°C+)' };
     return { cls: 'ok', icon: 'circle-check', label: 'Normal' };
   };
@@ -50,8 +50,8 @@
     if (r.hw) return '<div class="mt8">' + U.banner('danger', 'shield-alert', 'Hardware cutoff 80°C', 'Pinutol ng thermal switch ang heater. Suriin ang makina at i-reset nang manu-mano.') + '</div>';
     const hm = MC.heatMsg();
     if (hm.fuel && (r.limit || r.warn)) return '<div class="mt8">' + U.banner(r.limit ? 'danger' : 'warn', 'thermometer', (r.limit ? 'Sobrang init' : 'Mataas ang temperature') + ' · ' + r.v + '°C', hm.banner, ':OVH') + '</div>';
-    if (r.limit) return '<div class="mt8">' + U.banner('danger', 'thermometer', 'Pinatay ang heater (75°C)', 'Bubukas ulit pag bumaba sa 65°C.') + '</div>';
-    if (r.warn) return '<div class="mt8">' + U.banner('warn', 'thermometer', 'Mataas ang temperature', r.v + '°C ngayon. Operating range ay 45–65°C.') + '</div>';
+    if (r.limit) return '<div class="mt8">' + U.banner('danger', 'thermometer', 'Pinatay ang heater (80°C)', 'Bukas nang todo ang vent at exhaust fan. Bubukas ulit pag bumaba sa 75°C.') + '</div>';
+    if (r.warn) return '<div class="mt8">' + U.banner('warn', 'thermometer', 'Mataas ang temperature', r.v + '°C ngayon. Operating range ay 50–65°C.') + '</div>';
     return '';
   };
   U.tempCard = () => {
@@ -160,7 +160,7 @@
       '<div class="mt8">' + U.check(s.remember, 'Tandaan ako', 'toggleRemember') + '</div></div>';
   }
   function loginActions(mode) {
-    const extra = U.btn(ic('user', 20) + 'Create account', 'toRegister', 'secondary') + '<button class="link" style="padding:4px 0" data-go="L07">Nakalimutan ang PIN?</button>';
+    const extra = '<button class="link" style="padding:4px 0" data-go="L07">Nakalimutan ang PIN?</button>';
     if (mode === 'L06') return '<button class="btn primary disabled" style="background:var(--blue);color:#fff;opacity:.85"><span class="spinner s" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>Naglo-log in…</button>' + extra;
     return U.btn('LOG IN', 'doLogin', 'primary', mode === 'L05' ? 'disabled' : '') + extra;
   }
@@ -199,41 +199,8 @@
     if (s.pin.length !== 6) { toast('Ilagay ang 6 na numerong PIN', 'info'); const i = document.getElementById('pinIn'); if (i) i.focus(); return; }
     go('L06');
   };
-  ACT.toRegister = () => { keepLogin(); S().reg = { err: {} }; save(); go('REG'); };
   SC.L07 = { name: 'L07_Nakalimutan ang PIN', sheet: () => '<div class="stack"><div class="h2">Nakalimutan ang PIN?</div><p class="p">Magpatulong sa admin para i-reset.</p>' + U.btn(ic('phone', 20) + 'Call admin', 'callAdmin') + U.btn('Close', 'close', 'secondary') + '</div>', keys: { Escape: () => window.closeOverlay() } };
   ACT.callAdmin = () => { window.closeOverlay(); toast('Tinatawagan ang admin…', 'phone'); };
-
-  /* ================= Create account ================= */
-  SC.REG = {
-    name: 'REG_Gumawa ng account', bar: { title: 'Gumawa ng account', back: 'L01' }, back: 'L01', keys: { Escape: 'L01' },
-    body: () => {
-      const r = S().reg || (S().reg = { err: {} }); const e = r.err || {};
-      const fld = (k, label, inner, hint) => '<div class="field mt16"><label>' + label + '</label>' + inner + (e[k] ? '<div class="err">' + ic('circle-alert', 16) + e[k] + '</div>' : (hint ? '<div class="hint">' + hint + '</div>' : '')) + '</div>';
-      const txt = (k, ph, extra) => '<div class="input ' + (e[k] ? 'error' : '') + '"><input id="reg_' + k + '" value="' + H.esc(r[k] || '') + '" placeholder="' + ph + '" ' + (extra || '') + '></div>';
-      return fld('username', 'Username', txt('username', 'hal. MangJun', 'autocapitalize="none" spellcheck="false" maxlength="20"'), '3–20 letra o numero') +
-        fld('phone', 'Numero ng telepono', txt('phone', '09XX XXX XXXX', 'type="tel" inputmode="tel" maxlength="13"'), '') +
-        fld('samahan', 'Samahan', txt('samahan', 'hal. SUBAD', 'maxlength="30"'), '') +
-        fld('pin', 'PIN', pinInput('reg_pin', r.pin, false, '6 na numero', e.pin), '') +
-        fld('pin2', 'Ulitin ang PIN', pinInput('reg_pin2', r.pin2, false, '6 na numero', e.pin2), '');
-    },
-    actions: () => U.btn('CREATE ACCOUNT', 'doRegister') + '<button class="link" data-go="L01">May account na? Mag-log in</button>',
-    mounted: () => { ['reg_pin', 'reg_pin2'].forEach((k) => { const p = document.getElementById(k); if (p) p.addEventListener('input', () => { p.value = p.value.replace(/\D/g, '').slice(0, 6); }); }); }
-  };
-  ACT.doRegister = () => {
-    const v = (k) => { const i = document.getElementById('reg_' + k); return i ? i.value.trim() : ''; };
-    const r = { username: v('username'), phone: v('phone').replace(/[\s-]/g, ''), samahan: v('samahan'), pin: v('pin'), pin2: v('pin2'), err: {} };
-    if (!/^[A-Za-z0-9._ ]{3,20}$/.test(r.username)) r.err.username = 'Gumamit ng 3–20 letra o numero.';
-    else if (H.findAccount(r.username)) r.err.username = 'May gumagamit na ng username na ito.';
-    if (!/^(09\d{9}|\+639\d{9})$/.test(r.phone)) r.err.phone = 'hal. 09171234567 (11 numero).';
-    if (r.samahan.length < 2) r.err.samahan = 'Ilagay ang inyong samahan.';
-    if (!/^\d{6}$/.test(r.pin)) r.err.pin = 'Dapat 6 na numero ang PIN.';
-    else if (r.pin2 !== r.pin) r.err.pin2 = 'Hindi magkapareho ang PIN.';
-    S().reg = r; save();
-    if (Object.keys(r.err).length) { if (document.activeElement) document.activeElement.blur(); rerender(); const f = document.querySelector('#screen .input.error input'); if (f) f.focus(); return; }
-    S().accounts.push({ username: r.username, phone: r.phone, samahan: r.samahan, pin: r.pin });
-    S().loginUser = r.username; S().pin = ''; S().reg = null; save();
-    go('L01'); setTimeout(() => toast('Nagawa ang account. Mag-log in na.', 'circle-check', 3000), 100);
-  };
 
   /* ================= 03 Kumonekta sa makina (every login) → CONN auto-check ================= */
   SC['03'] = {
@@ -367,18 +334,32 @@
   // Five numbered steps, read automatically from the machine. step = the active step (0–4); 5 = all done; 9 = no weight found (step 5).
   // Energy source: Kuryente powers the coils, sensors and fans; Baterya (no electricity) powers only the sensors and fans,
   // so the heat then comes from biomass or the sun (heat source step).
-  const PREP_STEPS = ['Tinitimbang ng makina ang walang lamang tray', 'Energy source', 'Heat source', 'Ilagay ang isda', 'Kasalukuyang timbang'];
+  const PREP_STEPS = ['Tinitimbang ng makina ang walang lamang tray', 'Energy source', 'Drying System', 'Ilagay ang isda', 'Kasalukuyang timbang'];
   U.energySrc = () => S().power === 'none' ? 'Baterya' : 'Kuryente';
-  U.heatSrc = () => S().power === 'none' ? (S().altHeat === 'Solar' ? 'Solar' : 'Biomass') : 'Kuryente';
+  // Drying System: chosen by the member (Electricity is preselected when there is power, and grayed out without it;
+  // Sun Drying is never grayed out because the machine has no sun sensor). Stored as the batch mode.
+  const DRY = { Electric: { nm: 'Electricity', icon: 'zap', tag: 'Electrical', ds: 'Heater coils' }, Biomass: { nm: 'Biomass', icon: 'flame', tag: 'Alternative', ds: 'Pugon' }, Solar: { nm: 'Sun Drying', icon: 'sun', tag: 'Alternative', ds: 'Araw' } };
+  U.dryMode = () => { const d = S().prepDry; return d === 'Electric' && S().power === 'none' ? null : d || null; };
+  U.dryName = () => { const d = U.dryMode(); return d ? DRY[d].nm : '—'; };
+  U.heatSrc = U.dryName;
+  function dryCards() {
+    const sel = U.dryMode();
+    return '<div class="drysel mt12">' + ['Electric', 'Biomass', 'Solar'].map((k) => { const d = DRY[k], na = k === 'Electric' && S().power === 'none', on = sel === k;
+      return '<button class="drycard' + (on ? ' sel' : '') + (na ? ' na' : '') + '"' + (na ? ' disabled' : ' data-act="pickDry" data-arg="' + k + '"') + '>' +
+        '<span class="drytag' + (k === 'Electric' ? ' el' : '') + '">' + d.tag + '</span>' + ic(d.icon, 28) + '<span class="nm">' + d.nm + '</span><span class="ds">' + (na ? 'Walang kuryente' : d.ds) + '</span>' +
+        (on ? '<span class="chip ok drypk">' + ic('check', 12) + ' Selected</span>' : '') + '</button>'; }).join('') + '</div>';
+  }
+  ACT.pickDry = (k) => { if (k === 'Electric' && S().power === 'none') return; S().prepDry = k; save(); rerender(); };
+  ACT.dryNext = () => { if (!U.dryMode()) return toast('Pumili ng Drying System', 'flame'); go('S11c', { replace: true }); };
   const batLow = () => S().power === 'none' && S().battery <= S().settings.batWarn;
   function prepView(step) {
     const err = step === 9, cur = err ? 4 : step, bat = S().power === 'none';
-    const energyLine = bat ? 'Baterya ' + Math.round(S().battery) + '%' : 'Kuryente · coils, sensors at fans';
-    const heatLine = { Kuryente: 'Kuryente · heater coils', Biomass: 'Biomass · pugon', Solar: 'Solar · araw' }[U.heatSrc()];
+    const energyLine = bat ? 'Baterya ' + Math.round(S().battery) + '%' : 'Kuryente';
+    const heatLine = U.dryMode() ? DRY[U.dryMode()].nm + ' · ' + DRY[U.dryMode()].ds.toLowerCase() : '';
     const status = (i) => {
       if (i === 0) return i < cur ? 'Tapos' : 'Tinitimbang…';
       if (i === 1) return i < cur ? energyLine : i === cur ? 'Binabasa ang energy source…' : 'Kuryente o Baterya';
-      if (i === 2) return i < cur ? heatLine : i === cur ? 'Binabasa ang heat source…' : 'Kuryente, Biomass o Solar';
+      if (i === 2) return i < cur ? heatLine : i === cur ? 'Pumili kung paano patutuyuin' : 'Electricity, Biomass o Sun Drying';
       if (i === 3) return i < cur ? 'Tapos' : i === cur ? 'Ilagay ang isda at isara ang pinto' : 'Naghihintay';
       return err ? 'Walang nakitang timbang' : i < cur ? LIMITS.W0 + ' kg' : i === cur ? 'Tinitimbang…' : 'Naghihintay';
     };
@@ -390,19 +371,21 @@
     const right = (i) => {
       if (i !== cur || err) return '';
       if (i === 3) return '<span class="btn primary" style="height:36px;width:auto;padding:0 12px;font-size:.8125rem;border-radius:10px">Loaded</span>';
+      if (i === 2) return '';
       return '<span class="spinner s"></span>';
     };
     const warn = (i) => i === 1 && i < cur && batLow() ? '<div class="small mt4" style="color:#b26a00;font-weight:700">' + ic('battery-low', 16) + ' Mahina ang baterya. Puwedeng hindi umabot sa buong batch.</div>' : '';
     return U.hero(err ? 'triangle-alert' : 'scale', { size: 's', white: true, tone: err ? 'danger' : cur >= 5 ? 'ok' : '', deco: false }) + '<div class="h2 center mt8">Ihanda ang makina</div><div class="stack mt12" style="gap:8px">' +
       PREP_STEPS.map((t, i) => { const tap = i === 3 && cur === 3, idle = i > cur;
         return '<div class="card prepstep' + (idle ? ' idle' : '') + (tap ? ' tap' : '') + '"' + (tap ? ' data-act="fishIn"' : '') + ' style="padding:12px' + (i === 4 && err ? ';border-color:var(--danger)' : '') + '"><div class="row">' + marker(i) +
-          '<div style="flex:1"><b>' + t + '</b><div class="p mt4 ' + (i === 4 && err ? 'dangerc' : 'muted') + '">' + status(i) + '</div>' + warn(i) + '</div>' + right(i) + '</div></div>'; }).join('') + '</div>';
+          '<div style="flex:1"><b>' + t + '</b><div class="p mt4 ' + (i === 4 && err ? 'dangerc' : 'muted') + '">' + status(i) + '</div>' + warn(i) + '</div>' + right(i) + '</div>' + (i === 2 && cur === 2 ? dryCards() : '') + '</div>'; }).join('') + '</div>';
   }
   const prepBase = { bar: { title: 'Bagong batch', back: () => go(H.homeId()) }, back: () => go(H.homeId()), keys: { E: 'S11e', Escape: () => go(H.homeId()) } };
   const waitBtn = () => U.btn('Continue', 'noop', 'primary', 'disabled');
-  SC.S11a = Object.assign({ name: 'S11_Ihanda 1 – tinitimbang ang tray', transient: true, body: () => prepView(0), actions: waitBtn, after: [1800, () => go('S11b', { replace: true })] }, prepBase);
+  SC.S11a = Object.assign({ name: 'S11_Ihanda 1 – tinitimbang ang tray', transient: true, enter: () => { S().prepDry = null; save(); }, body: () => prepView(0), actions: waitBtn, after: [1800, () => go('S11b', { replace: true })] }, prepBase);
   SC.S11b = Object.assign({ name: 'S11_Ihanda 2 – energy source', transient: true, body: () => prepView(1), actions: waitBtn, after: [1400, () => go('S11h', { replace: true })] }, prepBase);
-  SC.S11h = Object.assign({ name: 'S11_Ihanda 3 – heat source', transient: true, body: () => prepView(2), actions: waitBtn, after: [1400, () => go('S11c', { replace: true })] }, prepBase);
+  SC.S11h = Object.assign({ name: 'S11_Ihanda 3 – drying system', transient: true, body: () => prepView(2), actions: () => U.btn('Next', 'dryNext', 'primary', U.dryMode() ? '' : 'disabled'),
+    enter: () => { const s = S(); if (s.power === 'none') { if (s.prepDry === 'Electric') s.prepDry = null; } else if (!s.prepDry) s.prepDry = 'Electric'; save(); rerender(); } }, prepBase);
   SC.S11c = Object.assign({ name: 'S11_Ihanda 4 – ilagay ang isda', transient: true, body: () => prepView(3), actions: waitBtn, after: [3500, () => go('S11w', { replace: true })] }, prepBase);
   ACT.fishIn = () => go('S11w', { replace: true });
   SC.S11w = Object.assign({ name: 'S11_Ihanda 5 – kasalukuyang timbang', transient: true, body: () => prepView(4), actions: waitBtn, after: [1600, () => go('S11d', { replace: true })] }, prepBase);
@@ -430,12 +413,15 @@
       '<button class="tbtn" data-act="tempStep" data-arg="-1" aria-label="Bawasan">' + ic('minus', 22) + '</button>' +
       '<div class="tmid"><div class="tval"><span id="tempVal">' + t + '</span>°C</div><input id="tempRange" type="range" min="' + LIMITS.SET_MIN + '" max="' + LIMITS.SET_MAX + '" step="1" value="' + t + '" style="--p:' + pct + '%" aria-label="Temperature"></div>' +
       '<button class="tbtn" data-act="tempStep" data-arg="1" aria-label="Dagdagan">' + ic('plus', 22) + '</button></div>' +
-      '<div class="hint row" style="justify-content:space-between"><span>' + LIMITS.SET_MIN + '°C</span><span>Standard: ' + LIMITS.SETPOINT + '°C</span><span>' + LIMITS.SET_MAX + '°C</span></div></div>';
+      '<div class="hint row" style="justify-content:space-between"><span>' + LIMITS.SET_MIN + '°C</span><span>Standard: ' + LIMITS.SETPOINT + '°C</span><span>' + LIMITS.SET_MAX + '°C</span></div>' +
+      '<div class="err" id="tempSlow"' + (t < LIMITS.SETPOINT ? '' : ' style="display:none"') + '>It might take longer than expected.</div></div>';
   }
   ACT.tempStep = (d) => { const f = S().form; f.temp = Math.min(LIMITS.SET_MAX, Math.max(LIMITS.SET_MIN, Math.round(f.temp) + (+d))); save(); paintTemp(); };
   function paintTemp() {
     const r = document.getElementById('tempRange'), v = document.getElementById('tempVal'), t = S().form.temp; if (!r) return;
     r.value = t; r.style.setProperty('--p', (t - LIMITS.SET_MIN) / (LIMITS.SET_MAX - LIMITS.SET_MIN) * 100 + '%'); if (v) v.textContent = t;
+    const slow = document.getElementById('tempSlow'); if (slow) slow.style.display = t < LIMITS.SETPOINT ? '' : 'none';
+    const tv = document.querySelector('.tval'); if (tv) tv.style.color = t < LIMITS.SETPOINT ? 'var(--danger)' : '';
   }
   function bindTemp() {
     const r = document.getElementById('tempRange'); if (!r) return;
@@ -445,9 +431,9 @@
   function formView(showErr) {
     const f = S().form || (S().form = { fish: 'Galunggong', target: LIMITS.STD_TARGET, temp: LIMITS.SETPOINT });
     const v = U.valid(f), errT = showErr && !v.t, errC = showErr && !v.c;
-    return '<div class="card soft" style="padding:10px 12px"><div class="tiny muted">Kasalukuyang timbang</div><div class="p" style="font-weight:700;color:var(--navy);margin-top:4px">' + LIMITS.W0 + ' kg · ' + (U.energySrc() === U.heatSrc() ? U.energySrc() : U.energySrc() + ' + ' + U.heatSrc()) + '</div></div>' +
+    return '<div class="card soft" style="padding:10px 12px"><div class="tiny muted">Kasalukuyang timbang</div><div class="p" style="font-weight:700;color:var(--navy);margin-top:4px">' + LIMITS.W0 + ' kg · ' + (U.dryMode() === 'Electric' ? U.dryName() : U.energySrc() + ' + ' + U.dryName()) + '</div></div>' +
       (showErr ? '<div class="mt12">' + U.banner('danger', 'circle-alert', 'Tingnan ang mga value', '') + '</div>' : '') +
-      '<div class="h3 mt16">Isda</div><div class="row mt8" style="gap:8px">' + fishTile('Galunggong') + fishTile('Dilis') + fishTile('Iba pa') + '</div>' +
+      '<div class="h3 mt16">Isda</div><div class="row mt8" style="gap:8px">' + fishTile('Galunggong') + fishTile('Dilis') + '</div>' +
       targetField(f, errT) + tempField(f, errC) +
       '<div class="card soft mt16 listrow" style="padding:8px 12px"><span class="blue">' + ic('shield-check', 24) + '</span><span class="grow small">Isara ang pinto. Ipantay ang mga tray.</span></div>';
   }
@@ -469,7 +455,7 @@
         const kp = S().kp || { val: '' }; const n = parseFloat(kp.val);
         const bad = kp.val !== '' && kp.tried && (isT ? !(n > 0 && n < 26.4) : !(n >= LIMITS.SET_MIN && n <= LIMITS.SET_MAX));
         return '<div class="field"><label>' + (isT ? 'Target na timbang' : 'Temperature') + '</label><div class="input focus ' + (bad ? 'error' : '') + '"><span style="flex:1;font-size:1.125rem">' + (kp.val ? kp.val : '<span class="ph">0</span>') + '<span class="caret"></span></span><span class="unit">' + (isT ? 'kg' : '°C') + '</span></div>' +
-          (bad ? '<div class="err">' + (isT ? 'Dapat mas mababa sa 26.4 kg' : 'Dapat 45–65°C') + '</div>' : '<div class="hint" style="font-size:.875rem">' + (isT ? 'Mas mababa sa 26.4 kg' : '45–65°C') + '</div>') + '</div>' +
+          (bad ? '<div class="err">' + (isT ? 'Dapat mas mababa sa 26.4 kg' : 'Dapat ' + LIMITS.SET_MIN + '–' + LIMITS.SET_MAX + '°C') + '</div>' : '<div class="hint" style="font-size:.875rem">' + (isT ? 'Mas mababa sa 26.4 kg' : '45–65°C') + '</div>') + '</div>' +
           '<button class="blue" style="font-weight:700;margin-top:20px" data-act="kpCancel">Cancel</button>';
       },
       mounted: () => { const v = document.querySelector('#screen .view'); const kp = document.createElement('div'); kp.className = 'keypad b'; kp.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button data-act="kpKey" data-arg="' + n + '">' + n + '</button>').join('') + '<button data-act="kpKey" data-arg=".">.</button><button data-act="kpKey" data-arg="0">0</button><button class="txt" data-act="kpDel">Delete</button>'; v.insertBefore(kp, v.querySelector('.actions')); },
@@ -499,7 +485,7 @@
       return '<div class="receipt">' +
         row('Isda', U.fishName(f.fish)) + row('Target na timbang', f.target + ' kg', true) + row('Temperature', f.temp + '°C', true) +
         '<div class="rc-cut"></div>' +
-        row('Kasalukuyang timbang', LIMITS.W0 + ' kg') + row('Energy source', U.energySrc()) + row('Heat source', U.heatSrc()) +
+        row('Kasalukuyang timbang', LIMITS.W0 + ' kg') + row('Energy source', U.energySrc()) + row('Drying System', U.dryName()) +
         '</div>' +
         (!MC.reading().ok ? '<div class="mt12">' + U.banner('danger', 'circle-alert', 'Walang temperature reading', 'Hindi bubukas ang heater hangga\'t sira ang sensor.') + '</div>' : '');
     },
@@ -815,7 +801,7 @@
   ACT.helpTemp = () => window.openOverlay('HELP_TEMP');
   const steps = (title, list) => '<div class="stack"><div class="h2">' + title + '</div>' + list.map((t, i) => '<div class="step"><span class="n" style="width:32px;height:32px;border-radius:16px;font-weight:800">' + (i + 1) + '</span><p class="p">' + t + '</p></div>').join('') + U.btn('Close', 'close', 'secondary') + '</div>';
   SC.HELP_POWER = { name: 'Tulong – walang kuryente', sheet: () => steps('Pag nawalan ng kuryente', ['Hihinto ang pag-init; tuloy ang monitoring gamit ang baterya.', 'Buksan ang abiso at piliin kung itutuloy o ihihinto.', 'Para ituloy, pumili ng solar o biomass at tapusin ang checklist.', 'Pagbalik ng kuryente, puwede kang bumalik sa kuryente.']) };
-  SC.HELP_TEMP = { name: 'Tulong – limit ng temperature', sheet: () => steps('Limit ng temperature', ['Binabasa ng makina ang temperature ng chamber kada segundo.', 'Normal na init: 45–65°C (mungkahi 55°C). Babala sa 70°C.', 'Sa 75°C, pinapatay ng Raspberry Pi ang lahat ng heater. Sa 80°C, puputulin ito ng thermal switch kahit walang software.', 'Puwedeng bumukas ulit ang heater pag bumaba sa 65°C.', 'Kapag sira ang sensor, naka-off ang heater.']) };
+  SC.HELP_TEMP = { name: 'Tulong – limit ng temperature', sheet: () => steps('Limit ng temperature', ['Binabasa ng makina ang temperature ng chamber kada segundo.', 'Puwedeng itakda ang init mula 50 hanggang 80°C (standard 70°C). Mas mababa sa 70°C, puwedeng mas matagal matuyo.', 'Sa 80°C, pinapatay ng Raspberry Pi ang heater at binubuksan nang todo ang vent at exhaust fan. May hiwalay ding thermal switch na 80°C kahit walang software.', 'Bubukas ulit ang heater pag bumaba sa 75°C.', 'Kapag sira ang sensor, naka-off ang heater.']) };
   SC['28'] = {
     name: '28_Gabay sa biomass at kaligtasan', bar: { title: 'Gabay sa biomass', back: '27' }, nav: 'more', back: '27',
     body: () => '<div class="stack" style="gap:12px">' + [['flame-kindling', 'Ihanda ang panggatong'], ['flame', 'Sindihan ang apoy'], ['box', 'Ikabit ang fire chamber']].map((x, i) => '<div class="step" style="align-items:center"><span class="n">' + ic(x[0], 28) + '</span><b style="color:var(--text)">' + (i + 1) + '. ' + x[1] + '</b></div>').join('') + '</div>' +

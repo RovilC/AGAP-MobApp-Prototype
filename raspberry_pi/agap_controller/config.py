@@ -5,13 +5,15 @@ MACHINE_ID = "AGAP-001"
 TOPIC_BASE = "agap-proto-rovilc/v1/machine/" + MACHINE_ID   # same topics the app already uses
 
 # ---- Temperature specification (°C) ----
-SETPOINT_DEFAULT = 55.0
-SETPOINT_MIN = 45.0
-SETPOINT_MAX = 65.0
-WARN_TEMP = 70.0          # layer 1: alert, staged coils off
-CUTOFF_TEMP = 75.0        # layer 2: all heaters + contactor off, latched
-RESUME_TEMP = 65.0        # layer 2 re-arms below this
-HARD_TEMP = 80.0          # layer 3: KSD301 manual-reset switch (hardware, informational here)
+# Revised paper (Dec 2026): setting 50–80 °C, standard 70 °C. At 80 °C: heaters off, vent + exhaust fan to max,
+# major alarm; heating resumes at 75 °C. KSD301 80 °C switch is the hardware backup.
+SETPOINT_DEFAULT = 70.0
+SETPOINT_MIN = 50.0
+SETPOINT_MAX = 80.0
+WARN_TEMP = 80.0          # no separate warning level any more (same as the alarm)
+CUTOFF_TEMP = 80.0        # alarm: all heaters + contactor off, vent/exhaust max, latched
+RESUME_TEMP = 75.0        # heating resumes below this
+HARD_TEMP = 80.0          # KSD301 thermal switch (hardware, informational here)
 STAGE_HYST = 0.08         # coil-step hysteresis (in coils) for coils 2–3
 SENSOR_MIN, SENSOR_MAX = -20.0, 125.0
 SENSOR_FAULT_READS = 3    # consecutive bad reads before a sensor fault
